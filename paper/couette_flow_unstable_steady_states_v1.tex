@@ -1,0 +1,974 @@
+
+\documentclass[11pt,reqno]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,mathtools,microtype,booktabs,enumitem}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{xcolor,eso-pic}
+\definecolor{slatenavy}{HTML}{4A607A}
+\AddToShipoutPictureBG{\AtPageLowerLeft{\put(\LenToUnit{\dimexpr\paperwidth-13.3mm\relax},\LenToUnit{11mm}){\color{slatenavy}\rule{1.3mm}{1.3mm}}\put(\LenToUnit{\dimexpr\paperwidth-13.3mm\relax},\LenToUnit{\dimexpr\paperheight-12.3mm\relax}){\color{slatenavy}\rule{1.3mm}{1.3mm}}}}
+\usepackage[colorlinks=true,urlcolor=blue,linkcolor=black,citecolor=black,hypertexnames=false]{hyperref}
+\emergencystretch=1.5em
+\raggedbottom
+\hypersetup{
+  pdftitle={Linearly Stable Plane Couette Flow Hides a Nearby Steady Flow with Many Unstable Directions at Every Large Reynolds Number},
+  pdfauthor={Dave Goel}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\numberwithin{equation}{section}
+\newcommand{\R}{\mathbb R}\newcommand{\Z}{\mathbb Z}\newcommand{\C}{\mathbb C}\newcommand{\T}{\mathbb T}
+\newcommand{\ii}{\mathrm i}\newcommand{\dd}{\,\mathrm d}
+\newcommand{\kap}{\kappa}\newcommand{\eps}{\varepsilon}\newcommand{\Rey}{\mathrm{Re}}
+\newcommand{\mean}[1]{\langle #1\rangle}
+\newcommand{\cL}{\mathcal L}
+\DeclareMathOperator{\Real}{Re}\DeclareMathOperator{\Imag}{Im}\DeclareMathOperator{\diver}{div}
+\makeatletter\renewcommand{\paragraph}{\@startsection{paragraph}{4}{0pt}{0.6\baselineskip}{-0.6em}{\normalfont\itshape}}\makeatother
+
+\title[A Steady Flow near Couette Flow with Many Unstable Directions]{Linearly Stable Plane Couette Flow Hides a Nearby Steady Flow with Many Unstable Directions at Every Large Reynolds Number}
+\author{Dave Goel}
+\subjclass[2020]{Primary 35Q30; Secondary 76E05, 76F20, 65G20}
+\keywords{plane Couette flow, Navier--Stokes equations, steady solutions, unstable eigenvalues, large Reynolds number, computer-assisted proof}
+
+\begin{document}
+
+\maketitle
+
+\begin{center}
+\vspace{-1.2\baselineskip}
+\footnotesize $\vphantom{1}$\href{https://doi.org/10.5281/zenodo.25652471}{December 26, 2026, 09:35 UTC}\footnotemark[1] \textperiodcentered{} \href{https://mathpreprints.org/RMSBK.DPWTN}{mathpreprints.org/RMSBK.DPWTN}
+\end{center}
+\vspace{0.5\baselineskip}
+
+\begin{abstract}
+Plane Couette flow is linearly stable at every Reynolds number. We prove that for every sufficiently large Reynolds number $\mathrm{Re}$ the Navier--Stokes equations in a channel, with periodic boundary conditions of any fixed periods in the horizontal directions and without a body force or an imposed pressure gradient, have a steady solution whose distance from the Couette flow in the maximum norm is between $C^{-1}\mathrm{Re}^{-1/2}$ and $C\mathrm{Re}^{-1/2}$, and that the linearization at this solution has at least $c\,\mathrm{Re}$ unstable eigenvalues, counted with multiplicity, whose real parts are bounded below by a positive constant. Consequently the set of the values at time zero of all smooth bounded solutions that exist for all negative times contains a manifold of dimension at least $c\,\mathrm{Re}$. Up to a small change of the mean shear, the steady solutions consist of copies of a small perturbation of one steady solution in uniform shear without walls, and the number of copies is of the order of $\mathrm{Re}$. This solution without walls is periodic in the horizontal directions, and its part with horizontal mean zero decays exponentially away from a plane. The existence of this solution, a nondegeneracy property in a symmetry class, and one unstable eigenvalue are proved with computer assistance. The passage to all large Reynolds numbers is a perturbation argument that is uniform in the distance of the walls.\footnotemark[2]
+\end{abstract}
+\footnotetext[1]{\raggedright Public chronology (UTC; \href{https://mathpreprints.org/RMSBK.DPWTN}{mathpreprints.org/RMSBK.DPWTN} and \href{https://github.com/david44hello/paper_couette_flow_unstable_steady_states/tree/main/timestamps}{timestamp proofs}):
+\begin{itemize}[leftmargin=1.05em,topsep=0.5pt,itemsep=0.2pt,parsep=0pt]\raggedright
+\item \textbf{2026-12-26, 09:35 UTC} --- v1: \href{https://doi.org/10.5281/zenodo.25652471}{doi:10.5281/zenodo.25652471} (latest \href{https://doi.org/10.5281/zenodo.25652470}{25652470}) \textperiodcentered{} \href{https://github.com/david44hello/paper_couette_flow_unstable_steady_states/tree/v1}{GitHub v1}
+\end{itemize}}
+\footnotetext[2]{Lean formalization forthcoming.}
+\setcounter{footnote}{2}
+
+\section{Introduction}
+Consider the incompressible Navier--Stokes equations
+\begin{equation}\label{eq:NS}
+\partial_tu+(u\cdot\nabla)u+\nabla p=\frac1{\Rey}\Delta u,\qquad\diver u=0
+\end{equation}
+in the channel $\{(x,y,z):|y|<1\}$ with $u=(\pm1,0,0)$ at $y=\pm1$, periodic in $x$ and $z$ with periods $\ell_1$ and $\ell_3$, without a mean pressure gradient. The Couette flow $U=(y,0,0)$ is a steady solution. It is linearly stable for every $\Rey$ (Romanov \cite{Romanov}), and it attracts all solutions if $\Rey$ is small. In experiments and in computations turbulence is seen from moderate values of $\Rey$ on. The first other steady solutions were computed by Nagata \cite{Nagata} in 1990. Many more are known from computations \cite{Waleffe,WGW}. The rigorous proofs that we know for the existence of such solutions in plane Couette flow and in pipe flow are computer-assisted and concern isolated Reynolds numbers. Selberg proved the existence of a three-dimensional steady solution of plane Couette flow at $\Rey=140$ \cite{SelbergC} and of travelling waves in pipe flow at five Reynolds numbers \cite{Selberg}. We do not know of an earlier proof for all large $\Rey$.
+
+\begin{theorem}\label{thm:main}
+Let $\ell_1,\ell_3>0$. There are positive numbers $R_0,C,c$ such that for every $\Rey\ge R_0$ the equations \eqref{eq:NS} have a smooth steady solution $u_\Rey$ with
+\[
+C^{-1}\Rey^{-1/2}\le\|u_\Rey-U\|_{L^\infty}\le C\Rey^{-1/2},
+\]
+and the linearization of \eqref{eq:NS} at $u_\Rey$ has at least $c\,\Rey$ eigenvalues with real part at least $c$ and modulus at most $C$, counted with multiplicity. Here the linearized equation is written as $\partial_tv=\mathcal Gv$ for divergence-free complex vector fields $v$ in $L^2$ with the periods $\ell_1,\ell_3$ and with $v=0$ at $y=\pm1$, also without a mean pressure gradient, and the eigenvalues are those of $\mathcal G$, with their algebraic multiplicities.
+\end{theorem}
+
+\begin{corollary}\label{cor:dim}
+For $\Rey\ge R_0$ the set of the values $u(0)$ of all smooth solutions $u$ of \eqref{eq:NS} that exist for all $t\le0$ and are bounded there with all their derivatives contains a $C^1$ submanifold of the Sobolev space $H^1$ through $u_\Rey$ of dimension at least $c\,\Rey$.
+\end{corollary}
+
+In dimension three it is not known whether \eqref{eq:NS} has a global attractor in a space of smooth functions. The corollary avoids this question. The eigenvalues in Theorem~\ref{thm:main} are of order one in the time unit given by the shear, so they do not disappear as $\Rey\to\infty$, although the solutions approach the Couette flow.
+
+\paragraph{The idea.} In a uniform shear on the whole space there is no length scale besides the viscous one. If $w(x)$ is a steady perturbation of the flow $(y,0,0)$ for viscosity $1$, then $\lambda w(x/\lambda)$ is one for viscosity $\lambda^2$. Deguchi \cite{Deguchi} and Eckhardt and Zammert \cite{EZ} found numerically steady solutions of plane Couette flow at large $\Rey$ that are localized in the middle of the channel and scale in this way with $\lambda=\Rey^{-1/2}$. We start from one such state on the whole space, periodic in $x$ and $z$ (Theorem~\ref{thm:cap}). Its existence, its nondegeneracy in a symmetry class and one unstable eigenvalue are proved with a computer (Section~\ref{sec:computer}). This part follows the stabilized coercivity method of Cadiot, Ionescu, Jia and Palasek \cite{CIJP} and Cadiot \cite{Cadiot}; an earlier form is due to Hou, Wang and Yang \cite{HWY}. Our criterion, Theorem~\ref{thm:crit}, has the form of \cite[Proposition 2.6]{Cadiot} and is proved here in full. What we add to the method is a multiplier that uses the transport by the shear. All steps outside Section~\ref{sec:computer} are done by hand:
+\begin{enumerate}
+\item The state persists if walls are introduced at a large distance $h=\Rey^{1/2}$ and if the periods are changed a little (Section~\ref{sec:channel}). So a number of copies of the order of $\Rey$ fits into the channel with the given periods. The main point is an estimate for the linearized Couette flow near the moving walls that is uniform in $h$ (Section~\ref{sec:linear}).
+\item The state has an unstable eigenvalue with an eigenfunction of the same periods. For an array of $n_1n_3$ copies, perturbations of the form $e^{\ii(\alpha x+\beta z)}$ times a periodic function are admissible, for about $n_1n_3$ values of $(\alpha,\beta)$. The unstable eigenvalue persists for small $(\alpha,\beta)$. This is not a regular perturbation problem, since the mean flow turns into a mode of long waves, for which the pressure is not local (Section~\ref{sec:bloch}). The persistence in the channel follows in Section~\ref{sec:count}.
+\end{enumerate}
+
+\paragraph{Remarks.} The bound $C\Rey^{-1/2}$ for the size does not contradict the known stability thresholds for Couette flow (\cite{BGM,CWZ} and the references there). They are formulated in Sobolev norms, and $u_\Rey-U$ varies on the scale $\Rey^{-1/2}$. The attractor of a flow that is driven by a force with a linear instability is known to have a large dimension in many cases. Here the basic flow is stable. We do not claim that the number of unstable eigenvalues is optimal.
+
+\section{The state in uniform shear}\label{sec:state}
+We use local units, in which the viscosity and the shear are $1$. Let $0<h\le\infty$, $I_h=(-h,h)$, and let $\T=(\R/L_x\Z)\times(\R/L_z\Z)$. The total flow is $(y,0,0)$ plus a perturbation. For a function $f$ on $\T\times I_h$ let $\mean f(y)$ be the mean over $\T$. Consider the symmetries
+\begin{equation}\label{eq:sym}
+(u_1,u_2,u_3)(x,y,z)\mapsto(u_1,u_2,-u_3)\bigl(x+\tfrac{L_x}2,\,y,\,\tfrac{L_z}2-z\bigr),\qquad u(x,y,z)\mapsto-u(-x,-y,-z).
+\end{equation}
+They commute, and both preserve $(y,0,0)$. The plane $z=L_z/4$ of the reflection has the distance $L_z/4$ from the centre of the inversion. Let $V_h$ be the space of all $u\in H^1_0(\T\times I_h;\R^3)$ with $\diver u=0$ and $\mean u\equiv0$ that are invariant under \eqref{eq:sym}, with the norm $\|u\|_{H^1}^2=\|\nabla u\|^2+\|u\|^2$. Here $\|\cdot\|$ is the norm of $L^2$. Elements of the dual space $V_h'$ are written as vector fields; gradients are zero in $V_h'$.
+
+Let $U(y)e_1+u$ be a steady flow that is invariant under \eqref{eq:sym}, with $u\in V_h$, and with $U(\pm h)=\pm h$ if $h<\infty$ and $U'\to1$ for $|y|\to\infty$ if $h=\infty$. The mean of the first equation is $U''=\mean{u_1u_2}'$. By the second symmetry $U$ is odd and $\mean{u_1u_2}$ is even. So
+\begin{equation}\label{eq:mean}
+U=Sy+\tilde U,\qquad \tilde U(y)=\tilde U[u](y)=\int_0^y\mean{u_1u_2},\qquad S=1+c_h[u],\quad c_h[u]=-\frac1h\int_0^h\mean{u_1u_2},
+\end{equation}
+with $c_\infty=0$. By the first symmetry the mean of the third component vanishes, because $\mean{u_2u_3}=0$. The other modes give the equation
+\begin{equation}\label{eq:F}
+F_h(u):=-\Delta u+S\,(y\partial_xu+u_2e_1)+\tilde U\partial_xu+\tilde U'u_2e_1+\bigl((u\cdot\nabla)u\bigr)_{\ne}=0\quad\text{in }V_h',
+\end{equation}
+where $f_{\ne}=f-\mean f$. For $h=\infty$ the term $y\partial_xu$ is defined as a distribution, and $F_\infty(u)=0$ is understood with test functions of compact support. It is sufficient to test with fields that have the symmetries: $F_h(u)$ is invariant under \eqref{eq:sym}, so its value at a divergence-free test field with mean zero does not change if this field is replaced by its average over the group generated by \eqref{eq:sym}.
+
+For the flow $Ue_1+u$ and a perturbation $v$ let
+\begin{equation}\label{eq:Lin}
+\cL v=-\Delta v+U\partial_xv+U'v_2e_1+(u\cdot\nabla)v+(v\cdot\nabla)u+\nabla p,\qquad\diver v=0,
+\end{equation}
+so that $\partial_tv+\cL v=0$ is the linearized equation. We write $\cL_\infty$ for the operator that belongs to the state $w$ of the next theorem.
+
+\begin{theorem}[computer-assisted]\label{thm:cap}
+For $L_x=L_x^0=200$ and $L_z=L_z^0=90$ the following holds.
+\begin{enumerate}[label=\textup{(H\arabic*)}]
+\item There is $w\in V_\infty$, $w\ne0$, with $F_\infty(w)=0$.
+\item If $v\in V_\infty$ and $DF_\infty(w)v=0$, then $v=0$. Here $DF_\infty(w)$ is the derivative of $F_\infty$ at $w$, and $DF_\infty(w)v=0$ is understood like $F_\infty(w)=0$, with test functions of compact support.
+\item There are $\sigma_0\in\C$ with $\Real\sigma_0>0$ and a divergence-free field $\varphi\in H^1(\T\times\R;\C^3)$, $\varphi\neq0$, with $\sigma_0\varphi+\cL_\infty\varphi=0$.
+\end{enumerate}
+\end{theorem}
+The proof is in Section~\ref{sec:computer}. The equation in (H3) is understood with divergence-free test fields of compact support, and the mean $\mean\varphi$ need not vanish. In our case $\sigma_0$ is real, $|\sigma_0-0.0339918926682345|\le$ $1.304\cdot10^{-6}$, and $\varphi$ has the symmetries \eqref{eq:sym}. It is not needed that $\sigma_0$ is simple. In the rest of the paper, except in Section~\ref{sec:computer}, only (H1), (H2) and (H3) are used.
+
+\section{Linear estimates}\label{sec:linear}
+For $k=(k_x,k_z)\in\R^2$ let $\Delta_k=\partial_y^2-|k|^2$, $\nabla_k=(\ii k_x,\partial_y,\ii k_z)$ and $\|u\|_{1,k}^2=\|u'\|^2+|k|^2\|u\|^2$. For $S\in[\frac12,2]$ and $\sigma\in\C$ consider on $I_h$ the problem
+\begin{equation}\label{eq:lin}
+(\sigma+\ii Sk_xy-\Delta_k)u+Su_2e_1+\nabla_kp=f,\qquad\diver_ku=0,\qquad u(\pm h)=0 .
+\end{equation}
+Let $\|f\|_{-1,k}$ be the dual norm of $\|\cdot\|_{1,k}$ on the divergence-free fields in $H^1_0$.
+
+\begin{lemma}\label{lem:wall}
+Let $0<\kap\le1$ and $\Sigma>0$. There are $h_0$ and $C$, which depend on $\kap$ and $\Sigma$ only, such that for all $k$ with $|k|\ge\kap$, all $S\in[\frac12,2]$, all $\sigma$ with $|\sigma|\le\Sigma$ and $\Real\sigma\ge-\frac12\kap^2$, and all $h\in[h_0,\infty]$ problem \eqref{eq:lin} has exactly one solution in $H^1_0$ for each $f$, and $\|u\|_{1,k}\le C\|f\|_{-1,k}$. If $f\in L^2$, $|k|\le2$ and $0<R\le h$, then in addition $\|k_x\mathbf 1_{|y|>R}\,u\|\le CR^{-1/2}\|f\|$.
+\end{lemma}
+\begin{proof}
+We first take $h<\infty$.
+
+\emph{Large $|k|$.} The real part of the form that belongs to \eqref{eq:lin} is $\|u\|_{1,k}^2+\Real\sigma\|u\|^2+S\Real\int u_2\bar u_1$, and the last term is at least $-\|u\|^2$. So for $|k|\ge2$ the form is coercive, with a constant that does not depend on $h$. From now on let $\kap\le|k|\le2$. Constants $C,c>0$ depend on $\kap$ and $\Sigma$ only.
+
+\emph{Step 1: scalar equations.} Let $f\in L^2$ with $\diver_kf=0$ and $f_2(\pm h)=0$ (note that $f_2'\in L^2$); this is no restriction, since we may project $f$. Put $q=\Delta_ku_2$, $\eta=\ii k_zu_1-\ii k_xu_3$, $a(y)=\sigma+|k|^2+\ii Sk_xy$ and $L=a-\partial_y^2$. The divergence of \eqref{eq:lin} is $\Delta_kp=\diver_kf-2\ii Sk_xu_2$. We apply $\Delta_k$ to the second component of \eqref{eq:lin} and get
+\begin{equation}\label{eq:tri}
+Lq=g:=-|k|^2f_2-\partial_y(\ii k_xf_1+\ii k_zf_3),\qquad L\eta=\ii k_zf_1-\ii k_xf_3-\ii Sk_zu_2,\qquad\eta(\pm h)=0 .
+\end{equation}
+There is no production term in the first equation, because the shear is uniform. The boundary conditions for $u_2$ are $u_2=u_2'=0$ at $\pm h$, that is,
+\begin{equation}\label{eq:orth}
+\int_{I_h}qE_\pm\dd y=0,\qquad E_\pm(y)=e^{-|k|(h\mp y)} .
+\end{equation}
+Since $\Real a\ge\frac12\kap^2$, the Dirichlet problem for $L$ is coercive in $H^1$, uniformly in $h$. Let $q_0\in H^1_0(I_h)$ solve $Lq_0=g$. Then $\|q_0\|_{H^1}\le C\|f\|$. We look for $q=q_0+c_+Q_++c_-Q_-$, where $LQ_\pm=0$, $Q_\pm(\pm h)=1$, $Q_\pm(\mp h)=0$.
+
+\emph{Step 2: the functions $Q_\pm$.} Let $s$ be the root of $s^2=\sigma+|k|^2+\ii Sk_xh$ with $\Real s>0$. As $\Real s^2\ge\frac12\kap^2$, we have $|s|\ge\kap/\sqrt2$ and $\Real s\ge|s|/\sqrt2$. Let $e_+=e^{-s(h-y)}$. Then $Le_+=-\ii Sk_x(h-y)e_+$ and $\|(h-y)e_+\|\le C|s|^{-3/2}$. By coercivity
+\begin{equation}\label{eq:Q}
+\|Q_+-e_+\|_{H^1}\le C|k_x||s|^{-3/2}+Ce^{-ch}.
+\end{equation}
+The value $e^{-2sh}$ of $e_+$ at the other wall is removed with a cut-off function, and there $|a|\le C(1+|s|^2)\le C(1+h)$, so that this costs $O(e^{-ch})$, uniformly in $k$ and $\sigma$. Hence
+\begin{equation}\label{eq:M}
+\begin{aligned}
+M_{++}&=\int Q_+E_+=\frac1{s+|k|}+O(|k_x||s|^{-3/2})+O(e^{-ch}),\\
+M_{+-}&=\int Q_+E_-=O(|k_x||s|^{-3/2})+O(e^{-ch}).
+\end{aligned}
+\end{equation}
+Here $|s+|k||\le C|s|$. The errors are small compared with $1/|s|$: for $|k_x|\le\alpha_1$ with a small $\alpha_1$, because $|k_x||s|^{-1/2}\le C\alpha_1$, and for $|k_x|\ge\alpha_1$, because $|s|^2\ge\frac12\alpha_1h-C$ is large if $h\ge h_0(\alpha_1)$. The same holds at the other wall, where $s_-^2=\sigma+|k|^2-\ii Sk_xh$ and $|s_-|$ is comparable to $|s|$. So the matrix $M$ is invertible, and $|M^{-1}|\le C|s|$.
+
+\emph{Step 3: the coefficients $c_\pm$.} We claim that $|\int q_0E_\pm|\le C|s|^{-3/2}\|f\|$. Let $\psi\in H^1_0$ solve $L\psi=E_+$. The operator $L$ is symmetric for the bilinear pairing, so $\int q_0E_+=\int g\psi$, and this is at most $C\|f\|\,\|\psi\|_{H^1}$. If $|s|$ is bounded, then $\|\psi\|_{H^1}\le C$ is enough. If $|s|$ is large, put $b=s^2-|k|^2$ and $\psi_a=(E_+-e_+)/b$. Since $LE_+=(b-\ii Sk_x(h-y))E_+$,
+\[
+L\psi_a=E_+-\frac{\ii Sk_x(h-y)(E_+-e_+)}b .
+\]
+Since $|k_x|\le2$ and $|b|\ge\frac12|s|^2$, we get $\|\psi-\psi_a\|_{H^1}\le C|s|^{-2}$, up to terms $O(e^{-ch})$ from the other wall, and $\|\psi_a\|_{H^1}\le C|s|^{1/2}/|b|\le C|s|^{-3/2}$. This proves the claim. With Step 2 we get $|c_\pm|\le C|s|^{-1/2}\|f\|$ and
+\begin{equation}\label{eq:cQ}
+\|c_\pm Q_\pm\|\le C|s|^{-1}\|f\|,\qquad\|q\|\le C\|f\| .
+\end{equation}
+
+\emph{Step 4: the bound in $L^2$.} By \eqref{eq:cQ}, $u_2=\Delta_k^{-1}q$ (Dirichlet problem) satisfies $\|u_2\|_{H^2}\le C\|f\|$. By \eqref{eq:tri} $\|\eta\|_{H^1}\le C\|f\|$. Since
+\begin{equation}\label{eq:u13}
+u_1=\frac{\ii(k_xu_2'-k_z\eta)}{|k|^2},\qquad u_3=\frac{\ii(k_zu_2'+k_x\eta)}{|k|^2},
+\end{equation}
+we get $\|u\|\le C\|f\|$. Conversely, these formulas define a solution: let $r=f-Lu-Su_2e_1$. The second equation in \eqref{eq:tri} says that $k_zr_1=k_xr_3$, and the first one, with $\diver_ku=0$, that $-|k|^2r_2-\partial_y(\ii k_xr_1+\ii k_zr_3)=0$. So $r=\nabla_kp$ with $p=-|k|^{-2}(\ii k_xr_1+\ii k_zr_3)$. The operator in \eqref{eq:lin} is a compact perturbation of a coercive one, so it is a Fredholm operator of index $0$. Its range is closed and contains the dense set of all $f\in L^2$. So it is bijective.
+
+\emph{Step 5: $f\in H^{-1}$.} The real part of \eqref{eq:lin} tested with $\bar u$ gives $\|u\|_{1,k}\le C(\|f\|_{-1,k}+\|u\|)$. The adjoint problem has the same real part. Its solution operator is bounded in $L^2$ by Step 4 and duality, and so it is bounded from $L^2$ to $H^1$. By duality again $\|u\|\le C\|f\|_{-1,k}$.
+
+\emph{Step 6: tails.} For $R<1$ the claim follows from Step 4. Let $R\ge1$, and let $\mu(y)$ be smooth, odd, nondecreasing and equal to $\operatorname{sign}y$ for $|y|\ge1$. The imaginary part of $\int(Lq_0)\mu\bar q_0$ gives $|k_x|\int|y||\mu||q_0|^2\le C\|f\|^2$. Moreover $|k_x||s|^{-1}\le C|k_x|^{1/2}h^{-1/2}$ if $|k_x|h\ge4\Sigma+4$, and $|k_x||s|^{-1}\le C/h$ otherwise. With \eqref{eq:cQ} we get $\|k_x\mathbf 1_{|y|>R}q\|\le CR^{-1/2}\|f\|$. The kernel of $\Delta_k^{-1}$ decays like $e^{-\kap|y-y'|}$, and so does its first derivative. For $|y|>R$ we split the integral over $y'$ into the parts $|y'|>R/2$ and $|y'|\le R/2$; the second part is $O(e^{-\kap R/4})$. So $u_2$ and $u_2'$ have the same bound, and $\eta$ has it by the same test. Now use \eqref{eq:u13}.
+
+\emph{Step 7: $h=\infty$.} Let $f$ be given on the whole line. Its restriction to the fields in $H^1_0(I_h)$, extended by zero, has a norm of at most $\|f\|_{-1,k}$. The solutions $u^{(h)}$ for these restrictions, extended by zero, are bounded in $H^1$. A weak limit for $h\to\infty$ solves the equation with test fields of compact support, and all bounds pass to the limit. For the uniqueness let $u\in H^1$ be a solution for $f=0$. Since $u_2'=-\ii k_xu_1-\ii k_zu_3\in H^1$, we have $q=\Delta_ku_2\in L^2$. From $Lq=0$ and $\Real a\ge\frac12\kap^2$ we get $(|q|^2)''\ge\kap^2|q|^2$, and so $q=0$ and $u_2=0$. In the same way $\eta=0$.
+\end{proof}
+\begin{remark}
+The walls do no harm because they move. Let $\kap\le|k|\le2$. In the frame of the wall at $\pm h$ the frequency is shifted by $\pm Sk_xh$. If this shift is large, the layer at the wall has a width of the order $|k_xh|^{-1/2}$. If it is bounded, the layer is that of the Stokes problem. So we do not need results on the spectrum of Couette flow \cite{Romanov}.
+\end{remark}
+
+On the whole line the factor $y$ is unbounded, and one has to say in which sense the transport term is skew-symmetric.
+\begin{lemma}\label{lem:skew}
+Let $k\ne0$, and let $u\in H^1(\R;\C^3)$ with $\diver_ku=0$ be such that $|\int\ii k_xy\,u\cdot\bar\varphi|\le C\|\varphi\|_{1,k}$ for all divergence-free fields $\varphi\in H^1$ of compact support, and extend this functional to all divergence-free $\varphi\in H^1$. Then the real part of its value at $\varphi=u$ is zero.
+\end{lemma}
+\begin{proof}
+Let $\chi_R(y)=\chi(y/R)$ with an even cut-off function $\chi$, and let $C_Ru$ be the divergence-free field for which $u_2$ and $\eta$ are multiplied by $\chi_R$. By \eqref{eq:u13} $C_Ru=\chi_Ru+\ii|k|^{-2}\chi_R'u_2\,(k_x,0,k_z)$. So $C_Ru\to u$ in $H^1$. Write $\ell_u$ for the functional. For $\varphi\in H^1$ with $\diver_k\varphi=0$ we have
+\[
+|\ell_{C_Ru}(\varphi)-\ell_u(C_R\varphi)|\le2\sup|y\chi_R'|\,\|u\|_{L^2(\operatorname{supp}\chi_R')}\|\varphi\| ,
+\]
+and $\sup|y\chi_R'|$ does not depend on $R$. With $\varphi=C_Ru$ this gives $\ell_{C_Ru}(C_Ru)\to\ell_u(u)$, and the real part of the left side is zero.
+\end{proof}
+
+We use the lemma in the following way. Suppose that, for a wave number $k\ne0$, the form of a problem on the whole line is the sum of the transport term and of a form that is bounded and coercive on the divergence-free fields in $H^1$. Then for every right side that is a continuous functional on this space the problem has exactly one solution in this space, where the equation is understood with test fields of compact support. Indeed, on $I_h$ this is the theorem of Lax and Milgram, and the solutions are bounded uniformly in $h$. As in Step 7 above, a weak limit for $h\to\infty$ solves the equation with test fields of compact support. By the equation every solution satisfies the hypothesis of Lemma~\ref{lem:skew}. So the energy estimate holds for it, and it is unique.
+
+There is an estimate that is uniform for $k\to0$, if $\sigma$ stays in the right half plane.
+\begin{lemma}\label{lem:allk}
+Let $0<a\le\Sigma$. There is $C=C(a,\Sigma)$ such that for $h=\infty$, all $k\in\R^2$, all $S\in[\frac12,2]$ and all $\sigma$ with $\Real\sigma\ge a$, $|\sigma|\le\Sigma$ problem \eqref{eq:lin} has exactly one solution in $H^1$, and $\|u\|+\|u\|_{1,k}\le C\|f\|_*$. Here $\|\cdot\|_*$ is the dual norm of $\|\cdot\|+\|\cdot\|_{1,k}$ on divergence-free fields.
+\end{lemma}
+\begin{proof}
+For $k=0$ we have $u_2=0$ and two scalar equations with constant coefficients. Let $k\ne0$. Lemma~\ref{lem:wall} with $\kap=\min(|k|,1)$ gives exactly one solution, and we need bounds that do not depend on $k$. Let first $f\in L^2$, $\diver_kf=0$. Then $q=\Delta_ku_2$ solves $(\sigma+\ii Sk_xy-\Delta_k)q=\Delta_kf_2$. In the Fourier variable $\xi$ of $y$ this is an equation of first order. With $d(\xi)=|k|^2+\xi^2$ its solution is
+\[
+\hat u_2(\xi)=\int_0^\infty e^{-\sigma t-\int_0^td(\xi+Sk_xs)\dd s}\,\frac{d(\xi+Sk_xt)}{d(\xi)}\,\hat f_2(\xi+Sk_xt)\dd t .
+\]
+The quotient is at most $2+2S^2t^2$, because $k_x^2\le|k|^2$. So $\|u_2\|\le C\|f\|$. By Lemma~\ref{lem:skew} the real part of \eqref{eq:lin}, tested with $\bar u$, gives $a\|u\|^2+\|u\|_{1,k}^2\le(\|f\|+S\|u_2\|)\|u\|$, and so $\|u\|+\|u\|_{1,k}\le C\|f\|$. Now let $f$ be a functional, and let $R(\sigma)$ be the solution operator. For $\sigma=2$ the real part of the form at a solution $u$ is, by Lemma~\ref{lem:skew}, at least $\frac12(\|u\|^2+\|u\|_{1,k}^2)$, uniformly in $k$, since $S\le2$. So $\|R(2)f\|\le C\|f\|_*$, and the claim follows from $R(\sigma)f=R(2)f+(2-\sigma)R(\sigma)R(2)f$.
+\end{proof}
+
+The scalar form \eqref{eq:tri} also gives decay, because multiplication by a function of $y$ commutes with the transport term.
+\begin{lemma}\label{lem:weight}
+Let $U=y+\tilde U$ with a real function $\tilde U$, $|\tilde U'|\le M$. Let $|k|\ge\kap>0$, $0\le\mu\le\kap/4$, and let $\rho>0$ be a bounded Lipschitz function on $\R$ with $|\rho'|\le\mu\rho$. Let $u\in H^1(\R)$, $\diver_ku=0$, satisfy
+\[
+(\ii k_xU-\Delta_k)u+U'u_2e_1+\nabla_kp=\diver_kP,\qquad(\diver_kP)_j=\ii k_xP_{1j}+\partial_yP_{2j}+\ii k_zP_{3j},
+\]
+with $P\in L^2(\R;\C^{3\times3})$. Then $\|\rho u\|_{1,k}\le C\bigl(\|\rho P\|+\|\rho\tilde U'u\|+|k|^{-1}\|\rho\tilde U'u'\|\bigr)$ with $C=C(\kap,M)$.
+\end{lemma}
+\begin{proof}
+Let $L=\ii k_xU-\Delta_k$. If $r\in H^1$ and $Lr=g_0+g_1'$, we test with $\rho^2\bar r$, times a cut-off function that tends to $1$, and take the real part. The transport term drops out, the derivative of $\rho^2$ costs at most $2\mu\|\rho r\|\|\rho r'\|\le\frac14(\|\rho r'\|^2+\kap^2\|\rho r\|^2)$, and we get
+\begin{equation}\label{eq:scalar}
+\|\rho r\|_{1,k}\le C\bigl(|k|^{-1}\|\rho g_0\|+\|\rho g_1\|\bigr).
+\end{equation}
+The same holds for $-\Delta_k$ in place of $L$. As in \eqref{eq:tri}, now with a profile that is not linear,
+\[
+Lq=\ii k_x\tilde U''u_2-|k|^2f_2-\partial_y(\ii k_xf_1+\ii k_zf_3),\qquad f=\diver_kP,\qquad \tilde U''u_2=(\tilde U'u_2)'-\tilde U'u_2' .
+\]
+The terms on the right side without a second derivative are of the form $g_0+g_1'$ with $|k|^{-1}\|\rho g_0\|+\|\rho g_1\|\le C|k|^2N$, where $N=\|\rho P\|+\|\rho\tilde U'u\|+|k|^{-1}\|\rho\tilde U'u'\|$. The remaining term is $-\partial_y^2p_1$ with $p_1=\ii k_xP_{21}+\ii k_zP_{23}$. Let $r,z\in H^1$ be the solutions of $Lr=-p_1'$ and $Lz=\ii k_xU'r$. (For a right side $g_0+g_1'$ with $g_0,g_1\in L^2$ there is a solution in $H^1$: on $(-n,n)$ with zero boundary values the form of $L$ is coercive, uniformly in $n$, and a weak limit for $n\to\infty$ is a solution.) Then $L(r'+z)=-p_1''$, and by \eqref{eq:scalar} $\|\rho r\|_{1,k}\le C|k|N$ and $\|\rho z\|_{1,k}\le C\|\rho r\|\le CN$. Therefore $q=q_1+r'$ with $\|\rho q_1\|_{1,k}\le C|k|^2N$ and $\|\rho r'\|\le C|k|N$. (All these functions are in $L^2$; for $q$ this follows from $\diver_ku=0$ as in Step 7 of the proof of Lemma~\ref{lem:wall}, and $L$ is injective on $L^2$ for the reason given there.) Now $\Delta_ku_2=q$ gives $\|\rho u_2\|_{1,k}\le CN$ and $\|\rho u_2''\|\le C|k|N$. Finally $L\eta=\ii k_zf_1-\ii k_xf_3-\ii k_zU'u_2$ gives $\|\rho\eta\|_{1,k}\le C|k|N$, and \eqref{eq:u13} proves the claim.
+\end{proof}
+
+Let $J=1-\partial_x^2-\partial_z^2$.
+\begin{lemma}\label{lem:decay}
+Let $w$ be as in \textup{(H1)}. There is $\mu_0>0$ such that $e^{\mu_0|y|}J^sw\in H^1$ for every integer $s\ge0$.
+\end{lemma}
+\begin{proof}
+\emph{Smoothness in $x$ and $z$.} The solution operator of \eqref{eq:lin} on the whole line with $\sigma=0$ commutes with $J^s$. If $J^{s/2}w\in H^1$, then $w$ is a bounded function of $y$ with values in $H^{s+1/2}(\T)$ and a square integrable one with values in $H^{s+1}(\T)$. So $w\otimes w\in L^2(\R;H^{s+1/4}(\T))$ by the product estimates for Sobolev spaces in dimension two. The functions $\tilde U$ and $\tilde U'$ are bounded, so $\tilde Uw$ and $\tilde U'w_2$ belong to $L^2(\R;H^{s+1}(\T))$. Therefore all terms of $F_\infty(w)$ except the linear ones are in $J^{-s/2-1/8}V_\infty'$, and Lemma~\ref{lem:wall} gives $J^{s/2+1/8}w\in H^1$. Iterate. In particular $w$ is bounded, and $\sup_{\T}|J^sw|\to0$ as $|y|\to\infty$.
+
+\emph{Decay.} Apply Lemma~\ref{lem:weight} with $U=y+\tilde U[w]$, $P=-w\otimes w$ to all modes of $w$, with $\rho=\min(e^{\mu_0|y|},e^{\mu_0n})$. For given $\eps>0$ there is $R$ such that $|w|+|\tilde U'|\le\eps$ for $|y|\ge R$. So $\|\rho w\|_{H^1}\le C\eps\|\rho w\|_{H^1}+C(R)$, with constants independent of $n$. Take $\eps$ small and let $n\to\infty$. For $J^sw$ with $s\ge1$ use the same argument with $\|J^s(w\otimes w)\|_{L^2(\T)}\le C_s\|w\|_{H^{2s}(\T)}\|J^sw\|_{L^2(\T)}$ for each $y$, where the first factor tends to zero as $|y|\to\infty$.
+\end{proof}
+
+\section{The state in the channel}\label{sec:channel}
+Let $X_h=\{u\in V_h:Ju\in H^1\}$ with the norm $\|u\|_X=\|Ju\|_{H^1}$, and $Y_h=\{f\in V_h':Jf\in V_h'\}$ with $\|f\|_Y=\|Jf\|_{V_h'}$. For a function in $X_h$, $\sup_y\|u(\cdot,y,\cdot)\|_{H^2(\T)}\le C\|u\|_X$. Since $H^2(\T)$ is an algebra,
+\begin{equation}\label{eq:algebra}
+\|J(uv)\|\le C\|u\|_X\|v\|_X,\qquad\|u\|_{L^\infty}\le C\|u\|_X,\qquad\|\diver(u\otimes v)\|_Y\le C\|u\|_X\|v\|_X ,
+\end{equation}
+with constants that do not depend on $h$. The solution operators of Lemma~\ref{lem:wall} commute with $J$, so their bounds hold in these spaces as well.
+
+For periods $L_x,L_z$ near $L_x^0,L_z^0$ let
+\[
+w^L(x,y,z)=\Bigl(\tfrac{L_x}{L_x^0}w_1,\,w_2,\,\tfrac{L_z}{L_z^0}w_3\Bigr)\Bigl(\tfrac{L_x^0}{L_x}x,\,y,\,\tfrac{L_z^0}{L_z}z\Bigr).
+\]
+This field is divergence-free. Let $w_h$ be the field in $V_h$ whose components $w_{h,2}$ and $\ii k_zw_{h,1}-\ii k_xw_{h,3}$ (for each mode) are those of $w^L$ multiplied by $\chi(y/h)$, where $\chi$ is a smooth even cut-off function, $\chi=1$ on $[-\frac12,\frac12]$, $\chi=0$ outside $[-\frac34,\frac34]$. By Lemma~\ref{lem:decay} $w_h-w^L$ is exponentially small in $h$, and $w_h$ has the symmetries \eqref{eq:sym}, because $\chi$ is even. Let $\delta=\frac1h+|L_x-L_x^0|+|L_z-L_z^0|$.
+
+\begin{proposition}\label{prop:state}
+Assume \textup{(H1)} and \textup{(H2)}. There are $\delta_0>0$ and $C$ such that for $h<\infty$ and $\delta\le\delta_0$ there is $u_h\in X_h$ with $F_h(u_h)=0$ and $\|u_h-w_h\|_X\le C\delta$.
+\end{proposition}
+\begin{proof}
+\emph{Residual.} We have $\|F_h(w_h)\|_Y\le C\delta$. Indeed, $y\,w$ and $y\,\partial_xw$ decay exponentially, so the term with $c_h[w_h]=O(1/h)$ is $O(1/h)$, and the errors of the cut-off are exponentially small. For the change of the periods we transform the test fields in the same way as $w$, which preserves the divergence. Then the weak forms for the two pairs of periods differ only by coefficients that are $1+O(\delta)$, and because of the exponential decay this costs $O(\delta)$.
+
+\emph{The linearization is uniformly invertible.} Let $\tilde W=\tilde U[w_h]$. It is odd, bounded, and constant up to exponentially small terms for large $|y|$. For $R\ge1$ let $\tilde W_R$ be the product of $\tilde W$ and an even cut-off function that is $0$ for $|y|\le R$ and $1$ for $|y|\ge2R$. Put $S_h=1+c_h[w_h]$ and
+\[
+A_h=-\Delta+S_h\bigl(y\partial_x+(\cdot)_2e_1\bigr)+\tilde W_R\partial_x .
+\]
+The operator $\tilde W_R\partial_x$ is skew-symmetric, so it does not change the real part of the energy form. By the last statement of Lemma~\ref{lem:wall}, for modes with $|k|\le2$ the product of $\tilde W_R\partial_x$ with the solution operator of the laminar problem has norm at most $CR^{-1/2}$ in $L^2$. So if $R$ is large, then $A_h$ has a bounded inverse in $L^2$ for these modes, and Step 5 of the proof of Lemma~\ref{lem:wall} applies to $A_h$. For $|k|\ge2$ the form is coercive. Hence $A_h^{-1}$ is bounded from $V_h'$ to $V_h$ and from $Y_h$ to $X_h$, uniformly for $\delta\le\delta_0$. We fix $R$ and write $DF_h(w_h)=A_h+K_h$. Here $K_hv$ is the sum of
+\begin{gather*}
+\diver(w_h\otimes v+v\otimes w_h)_{\ne},\qquad(\tilde W-\tilde W_R)\partial_xv,\qquad\tilde W'v_2e_1,\\
+\Bigl(\int_0^y m\Bigr)\partial_xw_h,\qquad m\,w_{h,2}e_1,\qquad\Bigl(-\frac1h\int_0^hm\Bigr)(y\partial_xw_h+w_{h,2}e_1),\qquad m=\mean{w_{h,1}v_2+v_1w_{h,2}} .
+\end{gather*}
+The coefficients decay exponentially, uniformly in $h$. So if $v_j$ is bounded in $X_{h_j}$ and $Jv_j\to0$ in $L^2_{\mathrm{loc}}$, then the functions $m$ that belong to $v_j$ tend to zero in $L^1$ and in $L^2$, and $K_{h_j}v_j\to0$ in $Y_{h_j}$.
+
+We claim that $\|v\|_X\le C\|DF_h(w_h)v\|_Y$ if $\delta\le\delta_0$. Otherwise there are $\delta_j\to0$ and $v_j\in X_{h_j}$ with $\|v_j\|_X=1$ and $DF_{h_j}(w_{h_j})v_j\to0$ in $Y_{h_j}$. If the periods depend on $j$, we transport the $v_j$ to the periods $L_x^0,L_z^0$ with the inverse of the map $w\mapsto w^L$. This map respects the divergence, the mean and the symmetries, it changes the norms by $O(\delta_j)$, and the coefficients of the transformed equations converge uniformly for bounded $y$. After passing to a subsequence, $Jv_j$ converges weakly in $H^1$ and strongly in $L^2_{\mathrm{loc}}$ to $Jv$ with $v\in X_\infty$, and $DF_\infty(w)v=0$. By (H2) $v=0$. So $K_{h_j}v_j\to0$, hence $A_{h_j}v_j\to0$ and $\|v_j\|_X\to0$, a contradiction. For finite $h$ the operator $A_h^{-1}K_h$ is compact in $X_h$. So $DF_h(w_h)\colon X_h\to Y_h$ is bijective, and its inverse is bounded uniformly in $\delta\le\delta_0$.
+
+\emph{Contraction.} $F_h$ is a polynomial of degree three. By \eqref{eq:algebra}, $DF_h$ is Lipschitz continuous on the ball of radius $1$ about $w_h$, with a constant independent of $h$. For the terms with $c_h$ this holds because $c_h$ is $1/h$ times a bounded quadratic form and $\|y\partial_xv\|_Y\le Ch\|v\|_X$. So for small $\delta_0$ the map $v\mapsto v-DF_h(w_h)^{-1}F_h(w_h+v)$ is a contraction of the ball $\|v\|_X\le2C\|F_h(w_h)\|_Y=O(\delta)$ in $X_h$, where $C$ is the bound for the inverse; its Lipschitz constant is $O(\delta)$. The fixed point $v$ gives $u_h=w_h+v$.
+\end{proof}
+
+\section{Small Bloch angles}\label{sec:bloch}
+For $\theta=(\theta_1,\theta_2)\in\R^2$ let $H^1_\theta$ be the space of the divergence-free fields $e^{\ii k_\theta\cdot(x,z)}\tilde v$ with $k_\theta=2\pi(\theta_1/L_x,\theta_2/L_z)$ and a periodic field $\tilde v\in H^1$, where $\tilde v=0$ on the walls if $h<\infty$. Let $H^{-1}_\theta$ be its (anti-)dual space, with the pairing $\int f\cdot\bar\psi$ over one period cell, in which the factors $e^{\pm\ii k_\theta\cdot(x,z)}$ cancel. We call $\theta$ the Bloch angle. All means and products are taken for $\tilde v$. The operator \eqref{eq:Lin} is considered on the domain $D_\theta=\{v\in H^1_\theta:y\partial_xv\in H^{-1}_\theta\}$ with the graph norm and with values in $H^{-1}_\theta$, and we write $\cL_{\infty,\theta}$ or $\cL_{h,\theta}$. For $h<\infty$ we have $D_\theta=H^1_\theta$. For $h=\infty$ the term $y\partial_xv$ is a distribution, and by Lemma~\ref{lem:skew}, applied to each mode, it does not contribute to the real part of $\langle\cL_{\infty,\theta}v,v\rangle$ for $v\in D_\theta$. For $\theta\notin\Z^2$ the Fourier expansion of $v\in H^1_\theta$ contains no wave number zero; the constant Fourier coefficient of $\tilde v$ belongs to the wave number $k_\theta$. In this section and the next one we do not use the symmetries \eqref{eq:sym}; the inversion, for example, maps the fields with the angle $\theta$ to those with the angle $-\theta$. For small $\theta\ne0$ the mean flow of the case $\theta=0$ is replaced by a mode with the small wave number $k_\theta$.
+
+\begin{proposition}\label{prop:small}
+Assume \textup{(H1)} and \textup{(H3)}. For every sufficiently small $\theta\ne0$ the operator $-\cL_{\infty,\theta}$ has an eigenvalue $\sigma$ with $\Real\sigma\ge\frac34\Real\sigma_0$ and $|\sigma|\le2|\sigma_0|$.
+\end{proposition}
+\begin{proof}
+Let $a=\frac34\Real\sigma_0$ and $\Sigma=2|\sigma_0|$. As in the last section we write $\sigma+\cL_{\infty,\theta}=A_\theta(\sigma)+K_\theta$, where $A_\theta(\sigma)$ contains the laminar part and $\tilde W_R\partial_x$, with $\tilde W=\tilde U[w]$, and
+\[
+K_\theta v=(\tilde W-\tilde W_R)\partial_xv+\tilde W'v_2e_1+\diver(w\otimes v+v\otimes w) .
+\]
+The product of $\tilde W_R\partial_x$ with the inverse of the laminar part is small in $L^2$, uniformly for $|k|\le2$: for $|k|\le k_*$ its norm is at most $Ck_*$ by Lemma~\ref{lem:allk}, and for $k_*\le|k|\le2$ it is at most $C(k_*)R^{-1/2}$ by Lemma~\ref{lem:wall}. We choose $k_*$ small and then $R$ large. This gives a bounded inverse of $A_\theta(\sigma)$ in $L^2$ for $|k|\le2$. The term $\tilde W_R\partial_x$ is skew-symmetric. So the energy identity bounds this inverse from $L^2$ to $H^1$, the operator $A_\theta(2)$ is coercive, and the resolvent identity at the end of the proof of Lemma~\ref{lem:allk} applies to $A_\theta$. For $|k|\ge2$ the operator $A_\theta(\sigma)$ itself is coercive. So $A_\theta(\sigma)^{-1}\colon H^{-1}_\theta\to H^1_\theta$ is bounded uniformly for all $\theta$ and all $\sigma$ with $\Real\sigma\ge a$, $|\sigma|\le\Sigma$. By the equation it is also bounded into $D_\theta$. The coefficients of $K_\theta$ decay exponentially, so $K_\theta$ is compact from $H^1_\theta$, and from $D_\theta$, to $H^{-1}_\theta$. For $\theta=0$ we work in the space of \emph{all} periodic divergence-free fields in $H^1(\T\times\R)$, including the mean flow. There $\sigma+\cL_{\infty,0}$ is, on the domain $D_0$, for $\Real\sigma>0$, a Fredholm operator of index $0$ that is analytic in $\sigma$, and it is invertible for large $\sigma>0$. So its singular points in $\{\Real\sigma>0\}$ are isolated. Let $\mathbb D$ be a disc with centre $\sigma_0$ in $\{\Real\sigma\ge a,|\sigma|\le\Sigma\}$ such that $\bar{\mathbb D}$ contains no other singular point.
+
+\emph{Weak limits.} Let $\theta_j\to0$, $\sigma_j\to\sigma$, and let $v_j\in H^1_{\theta_j}$ be bounded with $(\sigma_j+\cL_{\infty,\theta_j})v_j=f_j$, where $f_j-e^{\ii k_j\cdot(x,z)}f\to0$ in $H^{-1}_{\theta_j}$, $k_j=k_{\theta_j}$, for a fixed smooth periodic field $f$ with compact support. After passing to a subsequence, $v_j$ converges weakly in $H^1$ on compact sets, and strongly in $L^2_{\mathrm{loc}}$, to a periodic field $v\in H^1_{\theta=0}$. We claim that
+\begin{equation}\label{eq:weak}
+(\sigma+\cL_{\infty,0})v=f .
+\end{equation}
+Let $\Psi$ be a smooth periodic field with compact support in $y$, and $\psi=\operatorname{curl}\Psi$. The fields $\psi_j=\operatorname{curl}(e^{\ii k_j\cdot(x,z)}\Psi)$ belong to $H^1_{\theta_j}$, have their supports in a fixed compact set, and converge to $\psi$ uniformly with all derivatives. So we can test the equation for $v_j$ with $\psi_j$ and pass to the limit. Consider the modes of \eqref{eq:weak} separately. A divergence-free field $\psi$ of compact support with a single wave number $k\ne0$ is a curl, namely of $\ii|k|^{-2}(k_x,0,k_z)\times\psi$. So \eqref{eq:weak} holds for all test fields of compact support without mean, and it follows that $y\partial_xv\in H^{-1}_{\theta=0}$ and $v\in D_0$. For the mean, the second component of $\mean v$ is constant and in $L^2(\R)$, so it is zero, and the equation for the other two components has no term with $y\partial_x$; all its terms are in $H^{-1}(\R)$. The means of the fields $\psi$ are the pairs of functions $g\in C_c^\infty(\R)$ with $\int g=0$. These functions are dense in $H^1(\R)$: if $g,\chi\in C_c^\infty(\R)$ and $\int\chi=1$, then $g-R^{-1}\chi(\cdot/R)\int g$ has the integral zero and tends to $g$ in $H^1(\R)$ for $R\to\infty$. This proves \eqref{eq:weak}. In particular the nonlocal pressure of the long waves leaves no trace in the equation for the mean flow.
+
+\emph{The boundary of $\mathbb D$.} There is $C_1$ such that $\|v\|_{H^1}\le C_1\|(\sigma+\cL_{\infty,\theta})v\|_{H^{-1}_\theta}$ for all small $\theta$, all $\sigma\in\partial\mathbb D$ and $v\in D_\theta$. If not, there are $\theta_j\to0$, $\sigma_j\to\sigma\in\partial\mathbb D$ and $v_j$ with $\|v_j\|_{H^1}=1$ and $(\sigma_j+\cL_{\infty,\theta_j})v_j\to0$. By \eqref{eq:weak} with $f=0$ the limit $v$ vanishes. So $v_j\to0$ in $L^2_{\mathrm{loc}}$, $K_{\theta_j}v_j\to0$, $A_{\theta_j}(\sigma_j)v_j\to0$ and $v_j\to0$ in $H^1$, a contradiction.
+
+\emph{Conclusion.} Suppose that there are $\theta_j\to0$, $\theta_j\ne0$, for which $-\cL_{\infty,\theta_j}$ has no eigenvalue in $\mathbb D$. Then $(\sigma+\cL_{\infty,\theta_j})^{-1}$ is holomorphic in $\mathbb D$, and by the maximum principle it is bounded by $C_1$ in $\mathbb D$, in particular at $\sigma_0$. For $f$ as above let $v_j=(\sigma_0+\cL_{\infty,\theta_j})^{-1}f_j$, where $f_j=e^{\ii k_j\cdot(x,z)}f$. Since $\|f_j\|_{H^{-1}_{\theta_j}}\le\|f\|$, the $v_j$ are bounded in $H^1$, and by \eqref{eq:weak} there is $v\in H^1_{\theta=0}$ with $(\sigma_0+\cL_{\infty,0})v=f$. So the range of $\sigma_0+\cL_{\infty,0}$ contains all these $f$, which are dense in $H^{-1}$. The range of a Fredholm operator is closed, so $\sigma_0+\cL_{\infty,0}$ is onto. Since its index is $0$, it is injective. This contradicts (H3).
+\end{proof}
+
+\section{Unstable eigenvalues in the channel}\label{sec:count}
+We fix one small angle $\theta^0\ne0$ as in Proposition~\ref{prop:small}, and an eigenvalue $\sigma_1$ of $-\cL_{\infty,\theta^0}$ with $\Real\sigma_1\ge\frac34\Real\sigma_0$ and $|\sigma_1|\leq2|\sigma_0|$.
+
+\begin{proposition}\label{prop:count}
+There are $\delta_0,\varrho>0$ such that for $h<\infty$, $\delta\le\delta_0$ and every $\theta$ with $|\theta-\theta^0|\le\varrho$ the linearization $-\cL_{h,\theta}$ at the total flow $U_he_1+u_h$, with $u_h$ from Proposition~\ref{prop:state} and $U_h=(1+c_h[u_h])y+\tilde U[u_h]$, has an eigenvalue $\sigma$ with $\Real\sigma\ge\frac12\Real\sigma_0$ and $|\sigma|\le3|\sigma_0|$.
+\end{proposition}
+\begin{proof}
+For small $\varrho$ and $\delta_0$ there is $\kap>0$ such that all horizontal wave numbers $k$ of fields with these Bloch angles satisfy $|k|\ge\kap$. So Lemma~\ref{lem:wall} applies, and there is no mean flow. As in Section~\ref{sec:channel}, $\sigma+\cL_{h,\theta}=A_{h,\theta}(\sigma)+K_{h,\theta}$ with a uniformly bounded inverse of $A_{h,\theta}(\sigma)$ for $|\sigma|\le\Sigma:=3|\sigma_0|$, $\Real\sigma\ge0$. The difference between $u_h$ and $w_h$ contributes an operator of norm $O(\delta)$ from $H^1$ to $H^{-1}$ to $K_{h,\theta}$; for the shear term this holds because $|c_h[u_h]-c_h[w_h]|\le C\delta/h$. The singular points of $\sigma+\cL_{\infty,\theta^0}$ in $\{\Real\sigma>0\}$ are isolated. Let $\mathbb D$ be a disc about $\sigma_1$ in $\{\Real\sigma\ge\frac12\Real\sigma_0,|\sigma|\le\Sigma\}$ such that $\bar{\mathbb D}$ contains no other singular point.
+
+As in the proof of Proposition~\ref{prop:state} one shows by contradiction that the inverse of $\sigma+\cL_{h,\theta}$ is bounded by a constant $C_1$ for $\sigma\in\partial\mathbb D$, if $\delta_0$ and $\varrho$ are small: a sequence with $\delta_j\to0$, $\theta_j\to\theta^0$, $\sigma_j\to\sigma\in\partial\mathbb D$ would give a nontrivial solution of $(\sigma+\cL_{\infty,\theta^0})v=0$. If the proposition were false, there would be $\delta_j\to0$, $\theta_j\to\theta^0$ such that these inverses are holomorphic in $\mathbb D$, hence bounded by $C_1$ at $\sigma_1$. Let $\Psi$ be a smooth periodic field with compact support in $y$, and $f=\operatorname{curl}(e^{\ii k_{\theta^0}\cdot(x,z)}\Psi)$. Let $f_j=\operatorname{curl}(e^{\ii k_{\theta_j}\cdot(x,z)}\Psi_j)$, where $\Psi_j$ is $\Psi$ stretched to the periods of the problem with index $j$. The solutions $v_j$ for the right sides $f_j$ at $\sigma_1$ are bounded in $H^1$. As in the last two proofs they have, transported to the periods $L_x^0,L_z^0$, a weak limit $v$ with $(\sigma_1+\cL_{\infty,\theta^0})v=f$. Such $f$ are dense in $H^{-1}_{\theta^0}$: all wave numbers are different from zero, so every smooth divergence-free field of compact support is a curl of this kind, and these fields are dense, as one sees with the cut-off $C_R$ of Lemma~\ref{lem:skew} and mollification. So $\sigma_1+\cL_{\infty,\theta^0}$ would be onto and therefore injective, a contradiction.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Let $h=\Rey^{1/2}$, let $n_1$ and $n_3$ be the integers next to $h\ell_1/L_x^0$ and $h\ell_3/L_z^0$, and put $L_x=h\ell_1/n_1$, $L_z=h\ell_3/n_3$. Then $\delta=O(1/h)$. Let $u_h$ be the state of Proposition~\ref{prop:state} and
+\[
+u_\Rey(X)=h^{-1}\bigl(U_he_1+u_h\bigr)(hX),\qquad U_h=S_hy+\tilde U[u_h],\quad S_h=1+c_h[u_h].
+\]
+This is a steady solution of \eqref{eq:NS} with periods $\ell_1/n_1$, $\ell_3/n_3$, so also with periods $\ell_1,\ell_3$, and it has the right boundary values. It is smooth by elliptic regularity. In the maximum norm $u_\Rey-U$ is $h^{-1}$ times $(S_h-1)ye_1+\tilde U[u_h]e_1+u_h$. This is bounded, since $\|u_h\|_X\le C$ and, by the inequality of Cauchy and Schwarz, $|\tilde U[u_h]|\le\int_{I_h}\mean{|u_h|^2}\dd y\le C$, which also gives $|S_h-1|\le C/h$. It is bounded from below: subtracting the mean over $x$ and $z$ at most doubles the maximum norm, and what remains is $u_h$, whose maximum norm has a limit inferior of at least $\|w\|_{L^\infty}>0$.
+
+The fields with periods $n_1L_x$, $n_3L_z$ are the direct sum of the fields with Bloch angles $\theta=(i/n_1,j/n_3)$, $0\le i<n_1$, $0\le j<n_3$, and the linearization at $u_h$ respects this decomposition. At least $c\,n_1n_3\ge c'\Rey$ of these angles have distance at most $\varrho$ from $\theta^0$ modulo $\Z^2$. For each of them Proposition~\ref{prop:count} gives an eigenvalue with real part at least $\frac12\Real\sigma_0$ and modulus at most $3|\sigma_0|$. In the change to the original units lengths and velocities are multiplied by $h^{-1}$ and the pressure by $h^{-2}$, the viscosity becomes $h^{-2}=\Rey^{-1}$, and the time does not change. So the eigenvalues are the same.
+\end{proof}
+
+\section{Solutions for all negative times}\label{sec:manifold}
+\begin{proof}[Proof of Corollary~\ref{cor:dim}]
+Let $H$ be the closure in $L^2$ of the smooth divergence-free fields with periods $\ell_1,\ell_3$ and compact support in $\{|y|<1\}$. The orthogonal complement of $H$ in $L^2$ consists of the gradients of periodic functions, so the projection to $H$ corresponds to the condition that the mean pressure gradient vanishes. Perturbations $v$ of $u_\Rey$ satisfy $\partial_tv+Bv=N(v)$, where $B$ is the Stokes operator plus terms of lower order. So $B$ is sectorial with compact resolvent, and $N$ is a smooth map from $D(B_0^{\beta})$ to $H$ for $\frac34<\beta<1$, where $B_0$ is the Stokes operator. It vanishes quadratically at $0$. Only finitely many eigenvalues of $-B$ have positive real part. By Theorem~\ref{thm:main} the sum of the generalized eigenspaces for all eigenvalues with real part at least $c$ has complex dimension at least $c\,\Rey$. Since $B$ is a real operator, this space is invariant under complex conjugation. So it is the complexification of a real subspace of $H$ of the same dimension, and the spectral projection is real. 
+
+The steady solution $u_\Rey$ is not hyperbolic, because its derivatives in $x$ and $z$, which are not both zero, are in the kernel of $B$. So we write down the unstable manifold that belongs to the chosen part of the spectrum; the argument is standard \cite[Section 5.2]{Henry}. Let $P$ be the spectral projection of $-B$ for $\{\Real\sigma\ge c\}$ and $Q=1-P$. The remaining eigenvalues of $-B$ have real parts below a number less than $c$. So there are $0<\gamma<\gamma_+<c$ and $\gamma_-<\gamma$ with $\|e^{-tB}P\|\le Ce^{\gamma_+t}$ for $t\le0$ and $\|e^{-tB}Q\|\le C(1+t^{-\beta})e^{\gamma_-t}$ for $t>0$, both from $H$ to $D(B_0^\beta)$; the second estimate is the usual one for analytic semigroups \cite[Section 1.5]{Henry}. For small $\xi$ in the real space $PH$ the equation
+\[
+v(t)=e^{-tB}\xi-\int_t^0e^{-(t-s)B}PN(v(s))\dd s+\int_{-\infty}^te^{-(t-s)B}QN(v(s))\dd s,\qquad t\le0,
+\]
+has exactly one small solution in the space of continuous functions $v\colon(-\infty,0]\to D(B_0^\beta)$ with the norm $\sup_{t\le0}e^{-\gamma t}\|v(t)\|_{D(B_0^\beta)}$, by the contraction principle, and it depends on $\xi$ in a $C^1$ way. Here one uses that $\int_0^\infty e^{-(\gamma_+-\gamma)s}\dd s$ and $\int_0^\infty(1+s^{-\beta})e^{-(\gamma-\gamma_-)s}\dd s$ are finite. It is a solution of $\partial_tv+Bv=N(v)$ that tends to zero exponentially as $t\to-\infty$. The initial values $v(0)=\xi+g(\xi)$, with a $C^1$ map $g$ from a ball of $PH$ to $QD(B_0^\beta)\subset H^1$, form a graph. Since $P$ is bounded in $H$, this graph is a $C^1$ submanifold of $H^1$, and so is its translate by $u_\Rey$, which consists of values $u(0)$ of solutions $u=u_\Rey+v$ of \eqref{eq:NS}. Its dimension is $\dim PH$. By parabolic smoothing on the time intervals $[t-1,t]$, with constants independent of $t\le0$, these solutions are smooth and bounded with all derivatives.
+\end{proof}
+
+\section{Computer-assisted proof of Theorem~\ref{thm:cap}}\label{sec:computer}
+The proof consists of an energy inequality, of two theorems which reduce (H1), (H2) and (H3) to finitely many inequalities, and of the verification of these inequalities with a computer. The main difficulty is that the domain is unbounded in $y$ and that the base shear does not decay. The energy form is not coercive for long waves, however far away they are. This is repaired with a suitable multiplier, which uses the transport by the shear. Then the energy inequality holds up to finitely many linear functionals. For each of these functionals we solve approximately one linear problem with the adjoint operator. This is sufficient. We do not compute an approximate inverse, and we do not glue a problem on a bounded box to one at infinity.
+
+The general structure is known: an energy inequality that is stabilized by the squares of finitely many functionals, together with approximate solutions of auxiliary linear problems whose residuals are bounded rigorously. Hou, Wang and Yang \cite{HWY} used approximate solutions of such problems for a coercive operator plus a compact one, which is approximated by operators of finite rank. Cadiot, Ionescu, Jia and Palasek \cite{CIJP} gave the method the form of a weak coercive inequality with squares of functionals (Lemma 2.5 and Theorem 4.1 there), called it stabilized coercivity, and corrected a steady profile and an unstable eigenpair with it. Cadiot \cite{Cadiot} used approximate adjoint functions. Theorem~\ref{thm:crit} has the same structure as \cite[Proposition 2.6]{Cadiot}, where the pairings of the unknown with approximate adjoint functions are bounded with the norms of two operators, one from the residuals and one from these functions; there is a separate term for the phase of a periodic orbit, and the operator norms are then estimated by sums \cite[Lemma 2.10]{Cadiot}. We bound the norm of the whole map of the residuals by norms of matrices. This is important here, because we need more than nine thousand functionals. Theorem~\ref{thm:border} on the eigenpair is close to \cite[Lemma 2.6]{CIJP} and to \cite[Proposition 2.14]{Cadiot}. As in \cite{CIJP}, the functionals come from the energy inequality on finitely many cells; here they are values and means on short intervals. For each of them an adjoint problem is solved approximately. What we add is the multiplier: for a shear that does not decay no such inequality holds without it (see Section~\ref{sec:coercive}).
+
+\subsection{Notation}\label{sec:cap-notation}
+This section has its own notation. All norms are taken per unit area, $\|u\|^2=\int_\R\mean{|u|^2}\dd y$, and $\|\cdot\|_{L^4}$ is defined in the same way. The scalar product that belongs to $\|\cdot\|$ is $(u,v)=\int_\R\mean{u\cdot v}\dd y$. All fields are real, divergence-free and invariant under \eqref{eq:sym}, and $k$ denotes a horizontal wave number of the lattice as well as its modulus. For $k\neq0$ let $u_k(y)$ be the Fourier coefficient of $u$, $v=u_{k,2}$ and $\eta=\ii k_zu_{k,1}-\ii k_xu_{k,3}$. By \eqref{eq:u13}
+\begin{equation}\label{eq:dens}
+\begin{aligned}
+|u_k|^2&=k^{-2}\bigl(|v'|^2+k^2|v|^2+|\eta|^2\bigr),\\
+|u_k'|^2+k^2|u_k|^2&=k^{-2}\bigl(|v''|^2+2k^2|v'|^2+k^4|v|^2+|\eta'|^2+k^2|\eta|^2\bigr).
+\end{aligned}
+\end{equation}
+Let $\sigma\ge0$ be a real parameter; $\sigma=0$ is used for (H1) and (H2), and $\sigma>0$ for (H3). Let $X$ be the space of all $u=U(y)e_1+\sum_{k\neq0}u_ke^{\ii k\cdot(x,z)}$ with $U$ odd and
+\[
+\|u\|_X^2=\|\nabla u\|^2+\sigma\|u\|^2=\|U'\|^2+\sigma\|U\|^2+\sum_{k\ne0}\int_\R|u_k'|^2+(k^2+\sigma)|u_k|^2\dd y<\infty .
+\]
+For $\sigma=0$ the terms with $\sigma$ are absent, and $U$ need not be in $L^2(\R)$; since $U$ is odd, $U(0)=0$. For functions of $y$ the prime is the derivative; in names such as $\omega_k'$, $\delta_k'$, $w_k'$, $V_k'$ and $\mathsf E_k'$ below it only marks the part with $\eta$. For $\Phi\in L^2(\T\times\R;\R^{3\times3})$ the functional $\varphi\mapsto-\int\mean{\Phi:\nabla\varphi}\dd y$ is denoted by $\diver\Phi$. Its norm in $X'$ is at most $\|\Phi\|$.
+
+In this section $V_\infty$ has the norm $\|\nabla v\|$, which is equivalent to that of Section~\ref{sec:state}, and $V_\infty'$ has the dual norm. For $\sigma=0$ this is the space of the $u\in X$ with $\mean u=0$, with the norm of $X$. A functional $f\in V_\infty'$ is extended by zero to the mean flow, and then $\|f\|_{X'}=\|f\|_{V_\infty'}$.
+
+We split the part $u_{\ne}=u-\mean u$ of $u\in X$ as follows. Let $u_w$ be the sum of the modes with $k_x\ne0$ (the waves). For the sum of the modes with $k_x=0$, $k\ne0$, let $u_s$ be its first component (the streak) and $u_r$ the vector of its second and third components (the rolls). Let
+\begin{equation}\label{eq:sharp}
+|u|_\sharp=\bigl(\|u_w\|^2+\|u_r\|^2\bigr)^{1/2},\qquad\text{so that}\quad\|u_{\ne}\|^2=|u|_\sharp^2+\|u_s\|^2 .
+\end{equation}
+The streak is large, and it is harmless in products with a mean flow: for a bounded function $g(y)$
+\begin{equation}\label{eq:gprod}
+\|\diver\bigl(g\,(e_1\otimes u+u\otimes e_1)\bigr)\|_{X'}\le2\sup|g|\,|u|_\sharp .
+\end{equation}
+Indeed, the tensor $2g(\mean{u_1}+u_s)\,e_1\otimes e_1$ does not depend on $x$, so its divergence is zero. We always drop such terms before we take a norm, also in \eqref{eq:calA} for the products of two mean flows. What remains is bounded by $2|g|$ times the waves and the rolls.
+
+Let $\bar u\in V_\infty$ be the numerical state, a piecewise smooth field that decays exponentially with its first derivatives (Section~\ref{sec:dual}), and let $\bar W=\tilde U[\bar u]$, $W_\infty=\bar W(\infty)$ and $Q=\bar We_1+\bar u$. We treat the mean flow as an independent unknown and consider
+\begin{equation}\label{eq:calA}
+\mathcal A u=-\Delta u+\sigma u+y\,\partial_xu+u_2e_1+\diver(Q\otimes u+u\otimes Q)
+\end{equation}
+on the domain $D(\mathcal A)=\{u\in X:y\partial_xu\in X'\}$ with the graph norm and with values in $X'$. Let $\sigma=0$ and $\mathcal Au=f$, where the mean of $f$ vanishes. Then the mean of the first equation gives $U'=\mean{\bar u_1u_2+u_1\bar u_2}$. So $u-Ue_1$ solves $DF_\infty(\bar u)(u-Ue_1)=f$, and a bound for $\mathcal A^{-1}$ is one for $DF_\infty(\bar u)^{-1}$.
+
+\subsection{An energy inequality with finitely many functionals}\label{sec:coercive}
+For $u$ in the domain of $\mathcal A$ and $\varphi\in X$ let $a(u,\varphi)=\langle\mathcal Au,\varphi\rangle$, and let $B=ye_1+Q$. Suppose that $T\colon X\to X$ is a bounded linear map, that $\ell_1,\dots,\ell_N\in X'$ and $b_1,\dots,b_N>0$, and that $q$ is a bounded quadratic form on $X$ with
+\begin{equation}\label{eq:qlow}
+q(u)\ge c_0\|u\|_X^2,\qquad q(u)\ge c_\sharp|u|_\sharp^2+c_s\|u_s\|^2\qquad(c_0,c_\sharp,c_s>0).
+\end{equation}
+We shall use the inequality
+\begin{equation}\label{eq:G}
+a(u,Tu)\ge q(u)-\sum_{j=1}^Nb_j\,\ell_j(u)^2\qquad\text{for all $u$ in the domain of }\mathcal A .
+\end{equation}
+For $T=1$ and small $\sigma$ it is false, whatever the functionals are: at large $|y|$ the term $u_2e_1$ is not controlled by the energy of the modes with a long wavelength, for example of those with $k_x=0$ and $k^2+\sigma<\frac12$. For $k_x\ne0$ we use that the transport term is large there. It is skew-symmetric, but if $u_k$ is tested with $(1+\ii\tau\operatorname{sign}(k_xy))u_k$, it gives $\tau|k_xy||u_k|^2$. For $k_x=0$ we give a large weight to the rolls $(u_2,u_3)$, which are not produced by the streaks.
+
+\emph{Profiles.} Let $s(y,z)$ be the mean of $\bar u_1$ over $x$, and $\bar u=s\,e_1+r$. So $r$ consists of the rolls and of the waves with $k_x\ne0$. Let $D(y)=y+\bar W(y)$, so that $B=(D+s)e_1+r$. By the inversion in \eqref{eq:sym} the integrands at $(x,y,z)$ and $(-x,-y,-z)$ agree. So it is sufficient to consider $y\ge0$; all profiles and costs below are defined for $y\ge0$ and extended to even functions of $y$. Let $S_{\mathrm{tot}}$, $D_-$, $\hat s$, $g$, $e$, $\hat r$, $\hat r_1$ be functions of $y$ with
+\begin{gather*}
+S_{\mathrm{tot}}\ge\text{largest eigenvalue of the symmetric part of }-\nabla B,\qquad D_-\le\min_z(D+s),\\
+\hat s\ge\max_z|s|,\qquad g\ge\max_z|\nabla(D+s)|,\qquad e\ge\max_z|\nabla s|,\qquad\hat r\ge\max_{x,z}|r|,\qquad\hat r_1\ge\max_{x,z}|\nabla r| ,
+\end{gather*}
+where $|\nabla r|$ is the Euclidean norm of the matrix. We assume that all these functions except $D_-$ are bounded, and that $D_-(y)\ge y-C$ with a constant $C$.
+
+\emph{The multiplier.} Let $y_a>0$. Let $\tau\in C^{1,1}(\R)$ be odd, with $\tau=0$ on $[0,y_a]$, $\tau'\ge0$, and $\tau$ constant for large $y$. For $n\ge1$ let $\Lambda_n\in C^{1,1}(\R)$ be even, $\Lambda_n=1$ on $[0,y_a]$, $\Lambda_n'\ge0$ for $y>0$, $\Lambda_n$ constant for large $y$, and $\Lambda_n=1$ for all but finitely many $n$. For $u\in X$ let $Tu$ be the field with the same mean flow as $u$ that is given for $k\ne0$ by
+\begin{equation}\label{eq:T}
+(v,\eta)\ \mapsto\ \begin{cases}\bigl((1+\ii\tau\operatorname{sign}k_x)v,\,(1+\ii\tau\operatorname{sign}k_x)\eta\bigr),&k_x\ne0,\\(\Lambda_nv,\,\eta),&k=(0,\pm2\pi n/L_z).\end{cases}
+\end{equation}
+$Tu$ is real and has the symmetries \eqref{eq:sym}, because $\tau$ is odd, $\Lambda_n$ is even, and both do not depend on the sign of $k_z$. For $k\neq0$ put
+\[
+\mathsf E_k=|v''|^2+(2k^2+\sigma)|v'|^2+k^2(k^2+\sigma)|v|^2,\qquad\mathsf E_k'=|\eta'|^2+(k^2+\sigma)|\eta|^2 ,
+\]
+so that $|u_k'|^2+(k^2+\sigma)|u_k|^2=k^{-2}(\mathsf E_k+\mathsf E_k')$. Let $\Lambda_k=\Lambda_n$ for $k=(0,\pm2\pi n/L_z)$ and $\Lambda_k=1$ for $k_x\neq0$.
+
+\emph{The costs.} Fix $c\in(0,1)$ and, for each $k\ne0$, functions $\omega_k,\omega_k'\ge0$ of $y$ which are bounded uniformly in $k$. They will give the constants $c_\sharp$ and $c_s$. Let $\delta_b,\vartheta$ be positive functions of $y$, and for each $k$ let $\delta_a,\vartheta_1,\xi$ be positive functions of $y$, all bounded and bounded away from zero, uniformly in $k$. All these functions depend on $k_x$ and $k_z$ only through $|k_x|$ and $|k_z|$. Conditions that contain $\tau''$, $\Lambda''$ or functions which are constant on intervals are meant for almost every $y$. In $|y|<y_a$ put
+\[
+\alpha_k=S_{\mathrm{tot}}+c\omega_k^2,\qquad\gamma_k=S_{\mathrm{tot}}+c\omega_k'^2,\qquad\beta_k=k^2(S_{\mathrm{tot}}+c\omega_k^2),\qquad\delta_k=\delta_k'=\delta_0=0,\qquad S_0=S_{\mathrm{tot}} .
+\]
+In $|y|>y_a$ let $\nu=\hat r^2/(4\delta_b)+\hat r_1/(2\vartheta)$ and $\varkappa_0=(1+\frac12\vartheta)\hat r_1$. For $k_x\ne0$ let
+\begin{align}
+\varkappa_k&=\tfrac12(1+\tau^2)^{1/2}g-|k_x|\tau D_-+\varkappa_0+(1+\vartheta_1)\nu\tau^2,\notag\\
+\alpha_k&=\varkappa_k+c\omega_k^2+\frac{\tau'^2}{\delta_a}+\tau'\Bigl(k+\frac\sigma{2k}\Bigr)+\tfrac12\tau'\bigl(|k_x|\hat s+e\bigr),\notag\\
+\gamma_k&=\varkappa_k+c\omega_k'^2+\frac{\tau'^2}{4\delta_a}+\tfrac12\tau'\bigl(|k_x|\hat s+e\bigr),\label{eq:costs}\\
+\beta_k&=k^2(\varkappa_k+c\omega_k^2)+\tau'k\Bigl(k^2+\frac\sigma2\Bigr)+\frac{\tau''^2}{4\delta_a}+\tfrac12|k_x|\bigl(3D'\tau'+D\tau''\bigr)_+\notag\\
+&\qquad+\tfrac12\tau'\Bigl(|k_x|\hat s+e\Bigl(k^2+\frac{k_x^2}{k^2}\Bigr)\Bigr)+\bigl(1+\vartheta_1^{-1}\bigr)\nu\tau'^2,\notag
+\end{align}
+$\delta_k=\delta_b+2\delta_a$, $\delta_k'=\delta_b+\delta_a$. For $k_x=0$ let, with $\Lambda=\Lambda_k$,
+\begin{align}
+\varkappa_k&=\tfrac12e+\varkappa_0+(1+\vartheta_1)\nu(\Lambda-1)^2,\qquad\alpha_k=\varkappa_k+c\omega_k^2+(\Lambda'')_+,\notag\\
+\gamma_k&=\tfrac12|D'|\xi+\tfrac12e+\varkappa_0+c\omega_k'^2,\notag\\
+\beta_k&=k^2\Bigl(\varkappa_k+c\omega_k^2+\frac{|D'|}{2\xi}\Bigr)+\Bigl(k^2+\frac\sigma2\Bigr)(\Lambda'')_++\frac{\Lambda''^2}{4\delta_a\Lambda}+\bigl(1+\vartheta_1^{-1}\bigr)\nu\Lambda'^2,\label{eq:costs0}
+\end{align}
+$\delta_k=\delta_b+\delta_a$, $\delta_k'=\delta_b$. For the mean flow let $S_0=\frac12e+(1+\frac12\vartheta)\hat r_1$ and $\delta_0=\delta_b$. In open sets where $\tau'=0$ (for $k_x\ne0$) or $\Lambda_k'=0$ (for $k_x=0$) the terms with $\delta_a$ are absent, and $\vartheta_1=0$ is allowed. The function $\delta_a$ in $\delta_k,\alpha_k,\beta_k$ may differ from that in $\delta_k',\gamma_k$, because the terms with $v$ and with $\eta$ are estimated separately.
+
+\begin{lemma}\label{lem:Tcost}
+For all $u$ in the domain of $\mathcal A$
+\begin{align*}
+a(u,Tu)\ge{}&\int_\R(1-\delta_0)|U'|^2+(\sigma-S_0)|U|^2\dd y+q_\omega(u)\\
+&+\sum_{k\ne0}\frac1{k^2}\int_\R(1-\delta_k)\Lambda_k\mathsf E_k+(1-\delta_k')\mathsf E_k'-\alpha_k|v'|^2-\beta_k|v|^2-\gamma_k|\eta|^2\dd y ,\\
+q_\omega(u)={}&c\sum_{k\ne0}\frac1{k^2}\int_\R\omega_k^2\bigl(|v'|^2+k^2|v|^2\bigr)+\omega_k'^2|\eta|^2\dd y .
+\end{align*}
+\end{lemma}
+\begin{proof}
+The terms with $\omega_k,\omega_k'$ are finite and cancel on the right side. If $\int S_0|U|^2=\infty$, nothing is to be shown. We may assume that $u$ has bounded support in $y$. Otherwise let $C_Ru$ be the field for which $U$, $v$ and $\eta$ are multiplied by $\chi_R(y)=\chi(y/R)$, where $\chi$ is an even cut-off function, and let $R\to\infty$. The maps $C_R$ are bounded on $X$, uniformly in $R$, and $C_R\varphi\to\varphi$ in $X$ for $\varphi\in X$; for the mean flow this follows from $\|\chi_R'U\|\le C\|U/y\|_{L^2(|y|>R)}$ and Hardy's inequality. By \eqref{eq:u13} $(C_Ru)_k=\chi_Ru_k+\ii k^{-2}\chi_R'v\,(k_x,0,k_z)$. So for $\varphi\in X$
+\[
+\bigl|\langle y\partial_xC_Ru,\varphi\rangle-\langle y\partial_xu,C_R\varphi\rangle\bigr|\le2\sup|y\chi_R'|\,\|u_{\ne}\|_{L^2(\operatorname{supp}\chi_R')}\|\varphi_{\ne}\| .
+\]
+Here $\sup|y\chi_R'|$ does not depend on $R$. Hence $y\partial_xC_Ru$ is bounded in $X'$ and converges weakly to $y\partial_xu$, and $a(C_Ru,TC_Ru)\to a(u,Tu)$. On the right side only the terms with $|k_x|\tau D_-$ have unbounded coefficients. They are not negative for large $|y|$, and Fatou's lemma applies to them.
+
+Let $\zeta=Tu-u$. From \eqref{eq:u13} we get for $k_x\neq0$
+\begin{equation}\label{eq:zeta}
+\zeta_k=\ii\tau\operatorname{sign}(k_x)u_k+\varpi_k,\qquad\varpi_k=-\frac{\tau'v}{k^2}\operatorname{sign}(k_x)\,(k_x,0,k_z),\qquad|\varpi_k|=\frac{\tau'|v|}k ,
+\end{equation}
+and for $k_x=0$ we get $\zeta_{k,1}=0$, $\zeta_{k,2}=(\Lambda-1)v$ and $|\zeta_{k,3}|=k^{-1}|(\Lambda-1)v'+\Lambda'v|$. The transport terms in $a(u,u)$ are skew-symmetric, so $a(u,u)=\|u\|_X^2+\int\mean{u\cdot(u\cdot\nabla)B}\dd y$. In $|y|<y_a$ the last integrand is at least $-S_{\mathrm{tot}}\mean{|u|^2}$ and $\zeta=0$, and \eqref{eq:dens} gives the terms of the claim. Let $|y|>y_a$ from now on. In the integrations by parts below the functions $\tau'$ and $\Lambda'$ occur as factors, and they vanish in $|y|<y_a$. We write everything for $y>0$ and $k_x\ge0$.
+
+\emph{Diffusion.} For $k_x\ne0$ and $t=1+\ii\tau$
+\begin{align*}
+&\Real\bigl[v''\overline{(tv)''}+(2k^2+\sigma)v'\overline{(tv)'}+k^2(k^2+\sigma)v\overline{tv}+\eta'\overline{(t\eta)'}+(k^2+\sigma)\eta\overline{t\eta}\,\bigr]\\
+&\quad=\mathsf E_k+\mathsf E_k'+\Imag\bigl[v''(2\tau'\bar v'+\tau''\bar v)+(2k^2+\sigma)\tau'v'\bar v+\tau'\eta'\bar\eta\bigr].
+\end{align*}
+The absolute value of the last bracket is at most
+\[
+2\delta_a|v''|^2+\delta_a|\eta'|^2+\frac{\tau'^2}{\delta_a}|v'|^2+\frac{\tau''^2}{4\delta_a}|v|^2+\tau'\Bigl(k+\frac\sigma{2k}\Bigr)\bigl(|v'|^2+k^2|v|^2\bigr)+\frac{\tau'^2}{4\delta_a}|\eta|^2 .
+\]
+For $k_x=0$ the same form with $\Lambda v$ in the place of $tv$, and $t=1$ for $\eta$, is $\Lambda\mathsf E_k+\mathsf E_k'$ plus $2\Lambda'\Real v''\bar v'+\Lambda''\Real v''\bar v+(2k^2+\sigma)\Lambda'\Real v'\bar v$. After integration by parts the first and the third term are $-\Lambda''|v'|^2$ and $-(k^2+\frac\sigma2)\Lambda''|v|^2$, and the second one is at least $-\delta_a\Lambda|v''|^2-\Lambda''^2|v|^2/(4\delta_a\Lambda)$.
+
+\emph{The mean drift.} Let $k_x>0$. The part $De_1$ of $B$ contributes to $k^2$ times the integrand
+\[
+\Real\bigl[\ii k_xD\bigl(v'\overline{(tv)'}+k^2v\overline{tv}+\eta\overline{t\eta}\bigr)+D'v\bigl(-\ii k_x\overline{(tv)'}+\ii k_z\overline{t\eta}\bigr)\bigr].
+\]
+Since $\overline{(tv)'}=\bar t\bar v'-\ii\tau'\bar v$, this is
+\[
+k_x\tau D\,k^2|u_k|^2+k^2\Real(\bar t\,D'v\bar u_{k,1})+k_xD\tau'\Real(v'\bar v)-k_xD'\tau'|v|^2 ,
+\]
+and the last two terms have the same integral as $-\frac12k_x(3D'\tau'+D\tau'')|v|^2$. For $k_x=0$ there remains $\Real D'v\bar u_{k,1}\ge-\frac12|D'|(\xi|u_{k,1}|^2+\xi^{-1}|v|^2)$, where $|u_{k,1}|=|\eta|/k$.
+
+\emph{The streak.} The part $s\,e_1$ of $B$ contributes $\int\mean{s\,\partial_xu\cdot Tu+(u\cdot\nabla s)(Tu)_1}$. Since $s$ does not depend on $x$, only modes with the same $k_x$ interact. Let first $k_x>0$ be fixed, and let $u$ stand for the sum of the modes with this $k_x$, as a function of $(y,z)$. Then $Tu=tu+\varpi$ with the corresponding sum $\varpi$ of the $\varpi_k$. The terms with $tu$, together with $k_x\tau D|u|^2+\Real\bar tD'u_2\bar u_1$, are
+\[
+k_x\tau(D+s)|u|^2+\Real\bigl[\bar t\,(u\cdot\nabla(D+s))\,\bar u_1\bigr]\ge\Bigl(k_x\tau D_--\tfrac12(1+\tau^2)^{1/2}g\Bigr)|u|^2 ,
+\]
+because $|(u_2,u_3)||u_1|\le\frac12|u|^2$. The terms with $\varpi$ are at least $-k_x\hat s\,|(u_1,u_3)||\varpi|-e\,|(u_2,u_3)||\varpi_1|$. By \eqref{eq:zeta} and Parseval's identity in $z$, the mean over $z$ of this is, after the use of Young's inequality with the same weights for all $k_z$, at least
+\[
+-\sum_{k_z}\Bigl(\tfrac12k_x\hat s\tau'\Bigl(|u_{k,1}|^2+|u_{k,3}|^2+\frac{|v|^2}{k^2}\Bigr)+\tfrac12e\tau'\Bigl(|u_{k,2}|^2+|u_{k,3}|^2+\frac{k_x^2|v|^2}{k^4}\Bigr)\Bigr),
+\]
+and $|u_{k,3}|^2\le|u_{k,1}|^2+|u_{k,3}|^2=k^{-2}(|v'|^2+|\eta|^2)$. For $k_x=0$ we have $(Tu)_1=u_1$, including the mean flow. The contribution is at least $-e|(u_2,u_3)||u_1|\ge-\frac12e|u|^2$, summed over $k_x=0$.
+
+\emph{Rolls and waves.} The part $r$ contributes to $a(u,u)$ at least $-\hat r_1\mean{|u|^2}$. In $a(u,\zeta)$ it contributes at least
+\[
+-\hat r|\nabla u||\zeta|-\hat r_1|u||\zeta|\ge-\delta_b|\nabla u|^2-\tfrac12\vartheta\hat r_1|u|^2-\nu|\zeta|^2 ,
+\]
+where $|\cdot|$ now means the norm in $L^2$ over $(x,z)$ at the height $y$, and all modes are included. By Parseval's identity $|\zeta|^2$ is the sum of $|\zeta_k|^2$, and
+\[
+|\zeta_k|^2\le(1+\vartheta_1)\tau^2|u_k|^2+(1+\vartheta_1^{-1})\frac{\tau'^2|v|^2}{k^2},\qquad
+|\zeta_k|^2\le(1+\vartheta_1)(\Lambda-1)^2\Bigl(|v|^2+\frac{|v'|^2}{k^2}\Bigr)+(1+\vartheta_1^{-1})\frac{\Lambda'^2|v|^2}{k^2}
+\]
+for $k_x\ne0$ and $k_x=0$. We collect all terms and use \eqref{eq:dens} once more. In the case $k_x=0$ note that $\Lambda\ge1$, so that $|\nabla u|^2$ is at most the energy with the weight $\Lambda$, and that the parts of $\varkappa_k$ without $\nu$ apply to $u_{k,2}$, $u_{k,3}$ and to $u_{k,1}$.
+\end{proof}
+
+\emph{Elements and low functionals.} Divide $\R$ into intervals, symmetric about $0$, such that $y_a$ is an end point. Let $k\ne0$, let $J$ be one of these intervals, and let $w_k,w_k',V_k,V_k'$ be constant on $J$ and bounded uniformly in $J$ and $k$, such that everywhere on $\R$ and for all $k\neq0$
+\begin{equation}\label{eq:pos}
+c\le w_k\le1-\delta_k,\qquad w_k\le V_k,\qquad c\le w_k'\le1-\delta_k',\qquad w_k'\le V_k'.
+\end{equation}
+The numbers $w_k,w_k'$ belong to the highest derivatives and $V_k,V_k'$ to the lower terms. If the costs are negative because of the transport, $V_k$ and $V_k'$ may be larger than $1$. By the symmetries (see \eqref{eq:orbit}) some components vanish for all $u\in X$: for $k=(2\pi m/L_x,0)$ this is $v$ if $m$ is odd and $\eta$ if $m$ is even. Such a component has no elements and no functionals, and the condition \eqref{eq:outside} is not required for it, because all terms that contain it are zero. Functionals that vanish on $X$ are omitted as well, for example the value $v(0)$ for $k_x=0$ if $v$ is real there.
+An \emph{element} for $v$ at the wave number $k$ is a bounded interval $I$, a union of some $J$, of length $h$. Let
+\[
+\varrho=(1-\delta_k-w_k)\Lambda_k,\qquad\varrho_I=\inf_I\varrho,\qquad\alpha=\sup_I\bigl(\alpha_k-\varrho(2k^2+\sigma)\bigr)_+,\qquad\beta=\sup_I\bigl(\beta_k-\varrho k^2(k^2+\sigma)\bigr)_+ .
+\]
+We require $\varrho_I>0$, and for some $\theta>0$
+\begin{equation}\label{eq:elemv}
+\Bigl(\frac h\pi\Bigr)^2\Bigl(\alpha+(1+\theta)\beta\Bigl(\frac h\pi\Bigr)^2\Bigr)\le\varrho_I .
+\end{equation}
+The functionals of $I$ are the values of $v$ at its two end points, with the weight $b=\frac1{k^2}\bigl(\frac{2\alpha}h+(1+\frac1\theta)\frac{\beta h}2\bigr)$ each. An element for $\eta$ is defined in the same way with $\varrho'=1-\delta_k'-w_k'$, $\varrho_I'=\inf_I\varrho'>0$, $\gamma=\sup_I(\gamma_k-\varrho'(k^2+\sigma))_+$, the condition $(h/\pi)^2\gamma\le\varrho_I'$, and the mean $\Pi_I\eta$ over $I$ as functional, with the weight $b=\gamma h/k^2$. The elements for $v$ at $k$ have disjoint interiors, and those for $\eta$ at $k$ as well. On the elements for $v$ we take $V_k=w_k$, and on those for $\eta$ we take $V_k'=w_k'$. Outside the elements we require for all $y$
+\begin{equation}\label{eq:outside}
+\alpha_k\le(1-\delta_k-V_k)\Lambda_k(2k^2+\sigma),\qquad\beta_k\le(1-\delta_k-V_k)\Lambda_kk^2(k^2+\sigma),\qquad\gamma_k\le(1-\delta_k'-V_k')(k^2+\sigma),
+\end{equation}
+the first two outside the elements for $v$ and the third one outside those for $\eta$, except for the components that vanish for all $u\in X$. For the mean flow let $Y_0\ge y_a$ be an end point and let $w_0\ge c$ be constant on each $J$, such that $S_0(y)\le\frac18(1-\delta_0-w_0)(|y|-Y_0)^{-2}$ for $|y|>Y_0$ with constants $\delta_0,w_0$ there. The elements for the mean flow have disjoint interiors, their union is $[-Y_0,Y_0]$, and they satisfy $(h/\pi)^2\sup_IS_0\le\inf_I(1-\delta_0-w_0)$. The functionals are $\Pi_IU$ with the weight $h\sup_IS_0$ and $U(\pm Y_0)$ with the weight $2\int_{Y_0}^\infty S_0\dd y$.
+
+The elements, the numbers $\theta$ and the functions $w_k$, $w_k'$, $V_k$, $V_k'$ are the same for all choices of the signs of $k_x$, $k_z$ and $y$. As the costs have this symmetry, the weights have it, too. We number all these functionals $\ell_1,\dots,\ell_N$. Because of the symmetries and since the fields are real, the values at $(\pm k_x,\pm k_z,\pm y)$ determine each other. So only one $(k,y_i)$ or $(k,I)$ of each orbit is used, the real and the imaginary parts are separate functionals, the weights at a common end point of two elements are added, and the weight of a functional that is used is the sum of the weights over its orbit, that is, the weight at one point times the size of the orbit. For the mean flow only $y\ge0$ is used in the same way, and the weight is doubled. Larger weights are allowed. Let
+\begin{equation}\label{eq:q}
+\begin{aligned}
+q(u)={}&\int_\R w_0|U'|^2+\sigma|U|^2\dd y+q_\omega(u)+\sum_{k\ne0}\frac1{k^2}\int_\R w_k\Lambda_k|v''|^2+w_k'|\eta'|^2\dd y\\
+&+\sum_{k\ne0}\frac1{k^2}\int_\R V_k\Lambda_k\bigl((2k^2+\sigma)|v'|^2+k^2(k^2+\sigma)|v|^2\bigr)+V_k'(k^2+\sigma)|\eta|^2\dd y .
+\end{aligned}
+\end{equation}
+\begin{lemma}\label{lem:G}
+The inequality \eqref{eq:G} holds for these $T$, $\ell_j$, $b_j$ and $q$, and \eqref{eq:qlow} holds with $c_0=c$, with every $c_\sharp$ that is at most $c\omega_k^2+V_k\Lambda_k(k^2+\sigma)$ for all $k\ne0$ and at most $c\omega_k'^2+V_k'(k^2+\sigma)$ for $k_x\ne0$, and with every $c_s$ that is at most $c\omega_k'^2+V_k'(k^2+\sigma)$ for $k_x=0$, $k\neq0$, for all $y$. Moreover $q(u)$ is at least the right side of \eqref{eq:q} with $w_k,w_k'$ in place of $V_k,V_k'$.
+\end{lemma}
+\begin{proof}
+Let $\mathsf E_k^V$ be $w_k|v''|^2+V_k((2k^2+\sigma)|v'|^2+k^2(k^2+\sigma)|v|^2)$ and $\mathsf E_k'^V=w_k'|\eta'|^2+V_k'(k^2+\sigma)|\eta|^2$. By Lemma~\ref{lem:Tcost} it is sufficient to show for $k\ne0$, for the components that do not vanish on $X$,
+\begin{align*}
+\int_\R\alpha_k|v'|^2+\beta_k|v|^2\dd y&\le\int_\R\Lambda_k\bigl((1-\delta_k)\mathsf E_k-\mathsf E_k^V\bigr)\dd y+k^2\sum b\,|v(y_i)|^2,\\
+\int_\R\gamma_k|\eta|^2\dd y&\le\int_\R(1-\delta_k')\mathsf E_k'-\mathsf E_k'^V\dd y+k^2\sum b\,|\Pi_I\eta|^2,
+\end{align*}
+and the corresponding inequality for $U$. Outside the elements the first two hold pointwise for each of the terms, by \eqref{eq:pos} and \eqref{eq:outside}. On the elements $\mathsf E_k^V=w_k\mathsf E_k$ and $\mathsf E_k'^V=w_k'\mathsf E_k'$. Let $I$ be an element for $v$. Write $v=v_1+f$ with $v_1$ affine and $f\in H^1_0(I)$. Then $\int_I|v'|^2=\int_I|v_1'|^2+\int_I|f'|^2$, $f'$ has mean zero and $f''=v''$. So $\int_I|f|^2\le(h/\pi)^2\int_I|f'|^2$ and $\int_I|f'|^2\le(h/\pi)^2\int_I|v''|^2$. Hence
+\begin{align*}
+\int_I\alpha_k|v'|^2+\beta_k|v|^2-\varrho\,\mathsf E_k&\le\int_I\alpha|v'|^2+\beta|v|^2-\varrho_I|v''|^2\\
+&\le\alpha\int_I|v_1'|^2+(1+\tfrac1\theta)\beta\int_I|v_1|^2+\Bigl(\alpha+(1+\theta)\beta\frac{h^2}{\pi^2}\Bigr)\int_I|f'|^2-\varrho_I\int_I|v''|^2 ,
+\end{align*}
+and by \eqref{eq:elemv} the last two terms together are not positive. If $v_\pm$ are the values at the end points, then $\int_I|v_1'|^2\le\frac2h(|v_-|^2+|v_+|^2)$ and $\int_I|v_1|^2\le\frac h2(|v_-|^2+|v_+|^2)$. For $\eta$ use $\int_I|\eta|^2=h|\Pi_I\eta|^2+\int_I|\eta-\Pi_I\eta|^2$ and $\int_I|\eta-\Pi_I\eta|^2\le(h/\pi)^2\int_I|\eta'|^2$. For $U$ the same argument applies in $|y|<Y_0$, and for $y>Y_0$ Hardy's inequality gives
+\[
+\int_{Y_0}^\infty S_0|U|^2\le2\int_{Y_0}^\infty S_0|U-U(Y_0)|^2+2|U(Y_0)|^2\int_{Y_0}^\infty S_0\le\int_{Y_0}^\infty(1-\delta_0-w_0)|U'|^2+2|U(Y_0)|^2\int_{Y_0}^\infty S_0 .
+\]
+The first bound in \eqref{eq:qlow} is clear from $w_0,w_k,w_k'\geq c$, $V_k\ge w_k$, $V_k'\ge w_k'$, $\Lambda_k\ge1$ and $c<1$, and so is the last claim. The second bound follows from $2k^2+\sigma\ge k^2+\sigma$ and \eqref{eq:dens}, since $|u_{k,1}|=|\eta|/k$ for $k_x=0$, so that the streak occurs only in the terms with $\eta$ and the rolls only in those with $v$.
+\end{proof}
+\begin{lemma}\label{lem:t}
+We have $\|Tu\|_X\le t\,q(u)^{1/2}$ if $t\ge1$, $t^2\ge1/w_0$ everywhere and, for each $k\ne0$ and almost every $y$,
+\begin{align*}
+t&\ge\frac{(1+\tau^2)^{1/2}+\varsigma(\tau',\tau'')}{\min(w_k,w_k')^{1/2}}&&(k_x\ne0),\\
+t&\ge\max\Bigl(\frac{\Lambda_k^{1/2}\bigl(1+\varsigma(\Lambda_k'/\Lambda_k,\Lambda_k''/\Lambda_k)\bigr)}{w_k^{1/2}},\frac1{w_k'^{1/2}}\Bigr)&&(k_x=0),\\
+\varsigma(p_1,p_2)&=\Bigl(\Bigl(\frac{\sqrt2\,|p_1|}k+\frac{|p_2|}{k^2}\Bigr)^2+\frac{2p_1^2}{k^2}\Bigr)^{1/2}.
+\end{align*}
+\end{lemma}
+\begin{proof}
+Let $k_x\ne0$. At each $y$ the number $\mathsf E_k+\mathsf E_k'$ is the square of the length of the vector $(v'',(2k^2+\sigma)^{1/2}v',k(k^2+\sigma)^{1/2}v,\eta',(k^2+\sigma)^{1/2}\eta)$. By the triangle inequality for these vectors the length for $Tu$ is at most $(1+\tau^2)^{1/2}(\mathsf E_k+\mathsf E_k')^{1/2}$ plus
+\[
+\bigl((2\tau'|v'|+|\tau''||v|)^2+(2k^2+\sigma)\tau'^2|v|^2+\tau'^2|\eta|^2\bigr)^{1/2}\le\varsigma(\tau',\tau'')\,(\mathsf E_k+\mathsf E_k')^{1/2},
+\]
+because $\mathsf E_k\ge2k^2|v'|^2$, $\mathsf E_k\ge\frac12k^2(2k^2+\sigma)|v|^2$, $\mathsf E_k\ge k^4|v|^2$, $\mathsf E'_k\ge k^2|\eta|^2$. For $k_x=0$ the argument is the same, with $\Lambda_k\mathsf E_k$ in $q$. For the mean flow $\int|U'|^2+\sigma|U|^2\le t^2\int w_0|U'|^2+\sigma|U|^2$.
+\end{proof}
+\begin{lemma}\label{lem:t1}
+Let $\sigma>0$. For $k\ne0$ let $m_k=(1+\tau^2)^{1/2}+\tau'/k$ if $k_x\ne0$ and $m_k=\Lambda_k+\Lambda_k'/k$ if $k_x=0$, where $\tau'$ and $\Lambda_k'$ are the derivatives at $|y|$. Let
+\begin{gather*}
+p_k=\min(w_k,w_k')(k^2+\sigma)+c\min(\omega_k,\omega_k')^2\quad(k_x\ne0),\\
+p_k=w_k\Lambda_k(k^2+\sigma)+c\omega_k^2,\qquad p_k'=w_k'(k^2+\sigma)+c\omega_k'^2\quad(k_x=0).
+\end{gather*}
+Then for $\varphi\in X$ we have $|(\varphi,Tu)|\le t_1q(u)^{1/2}$ with
+\[
+t_1^2=\int_\R\Bigl[\frac{\mean{\varphi_1}^2}\sigma+\sum_{k_x\ne0}\frac{m_k^2}{p_k}|\varphi_k|^2+\sum_{k_x=0,\,k\ne0}\Bigl(\frac{m_k^2}{p_k}\bigl(|\varphi_{k,2}|^2+|\varphi_{k,3}|^2\bigr)+\frac{|\varphi_{k,1}|^2}{p_k'}\Bigr)\Bigr]\dd y .
+\]
+\end{lemma}
+\begin{proof}
+By \eqref{eq:zeta} $|(Tu)_k|\le m_k|u_k|$ for $k_x\ne0$. For $k_x=0$ the first component does not change, and the vector of the other two becomes $\Lambda_k(u_{k,2},u_{k,3})$ plus a vector of length $|\Lambda_k'v|/k$. As in the proof of Lemma~\ref{lem:G}, $q(u)$ is at least the integral of $\sigma|U|^2+\sum p_k|u_k|^2$, with $p_k'$ for the first component if $k_x=0$. Now use the inequality of Cauchy and Schwarz.
+\end{proof}
+
+\subsection{Invertibility from adjoint problems}\label{sec:adjoint}
+\begin{lemma}\label{lem:index}
+For $\sigma\ge0$ the operator $\mathcal A$, from its domain to $X'$, is a Fredholm operator of index $0$.
+\end{lemma}
+\begin{proof}
+Let $\bar W_R$ be $\bar W$ multiplied by an even cut-off function that is $0$ for $|y|\le R$ and $1$ for $|y|\ge2R$. For large $R$ the operator $-\Delta+\sigma+(y+\bar W_R)\partial_x+(\cdot)_2e_1$ is an isomorphism from $D(\mathcal A)$ to $X'$. For the modes $k\ne0$ this is shown as in the proof of Proposition~\ref{prop:state}: Lemma~\ref{lem:wall} includes $h=\infty$, the term $\bar W_R\partial_x$ is skew-symmetric, and for $|k|\le2$ its product with the solution operator of the problem without this term is small in $L^2$. For $|k|\ge2$ the form is coercive up to the transport term, and we use the remark after Lemma~\ref{lem:skew}. By the equation $y\partial_xu\in X'$. For the mean flow it is the theorem of Riesz. The remaining part of $\mathcal A$ is
+\[
+u\mapsto\diver(Q_R\otimes u+u\otimes Q_R)+\bar W_R'u_2e_1,\qquad Q_R=\bar u+(\bar W-\bar W_R)e_1 .
+\]
+Its coefficients decay exponentially, and $|U(y)|\le|y|^{1/2}\|U'\|$ for the mean flow. So it is compact by Rellich's theorem.
+\end{proof}
+Let $Z\in X$ be such that $Z_{\ne}$ and the derivative of $\mean{Z_1}$ have bounded support in $y$, and $\mean{Z_1}$ as well if $\sigma>0$. Then
+\begin{equation}\label{eq:adj}
+a(\varphi,Z)=\int_\R\mean{\nabla\varphi:\nabla Z+\sigma\varphi\cdot Z-2\varphi\cdot E(Z)B}\dd y,\qquad E(Z)=\tfrac12(\nabla Z+\nabla Z^{\mathsf T}),
+\end{equation}
+because $\mathcal A\varphi=-\Delta\varphi+\sigma\varphi+\diver(B\otimes\varphi+\varphi\otimes B)$. (Take first the fields $C_R\varphi$ of the proof of Lemma~\ref{lem:Tcost} and let $R\to\infty$; $E(Z)$ has bounded support.) So $\varphi\mapsto a(\varphi,Z)$ is a continuous functional on $X$. We call such a $Z$ \emph{admissible}. For a functional $r$ on $X$ let $\|r\|_q=\sup_{q(u)\le1}|r(u)|$, and let $t$ be a number with $\|Tu\|_X\le t\,q(u)^{1/2}$ for all $u$. The next theorem is the analogue of \cite[Proposition 2.6]{Cadiot} in our situation.
+\begin{theorem}\label{thm:crit}
+Assume \eqref{eq:qlow} and \eqref{eq:G}. Let $Z_1,\dots,Z_N$ be admissible and
+\[
+r_j(\varphi)=a(\varphi,Z_j)-\ell_j(\varphi).
+\]
+Let $\|R\|$ and $\|Z\|$ be the norms of the maps $(x_j)\mapsto\sum_jx_jb_j^{1/2}r_j$ and $(x_j)\mapsto\sum_jx_jb_j^{1/2}Z_j$ from $\ell^2$ to $X'$ with the norm $\|\cdot\|_q$ and to $X$. If $\|R\|<1$, then $\mathcal A$ is bijective, and $q(\mathcal A^{-1}f)^{1/2}\le\kap\|f\|_{X'}$ with
+\begin{equation}\label{eq:kappa}
+\kap=\frac{\beta+\bigl(\beta^2+4(1-\|R\|^2)\|Z\|^2\bigr)^{1/2}}{2(1-\|R\|^2)},\qquad\beta=t+2\|Z\|\|R\| .
+\end{equation}
+In particular
+\begin{equation}\label{eq:invbound}
+\begin{gathered}
+\|\mathcal A^{-1}f\|_X\le\kap_0\|f\|_{X'},\qquad|\mathcal A^{-1}f|_\sharp\le\kap_\sharp\|f\|_{X'},\qquad\|(\mathcal A^{-1}f)_s\|\le\kap_s\|f\|_{X'},\\
+\kap_0=c_0^{-1/2}\kap,\qquad\kap_\sharp=c_\sharp^{-1/2}\kap,\qquad\kap_s=c_s^{-1/2}\kap .
+\end{gathered}
+\end{equation}
+\end{theorem}
+\begin{proof}
+Let $\mathcal Au=f$ and $V=q(u)^{1/2}$. Then $\ell_j(u)=a(u,Z_j)-r_j(u)=f(Z_j)-r_j(u)$. For $x\in\ell^2$ with $|x|\le1$ we have $\sum_jx_jb_j^{1/2}f(Z_j)\le\|Z\|\|f\|_{X'}$ and $\sum_jx_jb_j^{1/2}r_j(u)\le\|R\|V$. So $(\sum_jb_j\ell_j(u)^2)^{1/2}\le\|Z\|\|f\|_{X'}+\|R\|V$. With \eqref{eq:G} and $a(u,Tu)=f(Tu)\le t\|f\|_{X'}V$ we get
+\begin{equation}\label{eq:quadV}
+V^2\le t\|f\|_{X'}V+\bigl(\|Z\|\|f\|_{X'}+\|R\|V\bigr)^2 .
+\end{equation}
+For $f=0$ this gives $V=0$. So $\mathcal A$ is injective, and by Lemma~\ref{lem:index} it is bijective. The number $\kap$ is the positive root of $(1-\|R\|^2)\kap^2-\beta\kap-\|Z\|^2=0$.
+\end{proof}
+\begin{remark}
+If $\mathcal A$ is invertible, then the equations $a(\cdot,Z_j)=\ell_j$ have exact solutions in $X$. So $\|R\|$ should be small if the $Z_j$ are good approximations of them. The theorem needs only $\|R\|<1$, and a small $\|R\|$ hardly improves $\kap$ any more.
+\end{remark}
+
+\subsection{The state}
+Let $\sigma=0$ and $u,v\in V_\infty$. By the symmetry, $\mean{u_1v_2}$ is an even function of $y$, and this holds for the waves and for the modes with $k_x=0$ separately. So we have for $m(u,v)=\int_0^y\mean{u_1v_2+v_1u_2}$
+\begin{equation}\label{eq:meanest}
+\begin{aligned}
+|\tilde U[v]|&\le\tfrac14\|v_w\|^2+\tfrac12\|v_s\|\|v_r\|\le\tfrac12|v|_\sharp\max(|v|_\sharp,\|v_s\|),\\
+|m(\bar u,v)|&\le\tfrac12\bigl(\|\bar u_w\|\|v_w\|+\|\bar u_s\|\|v_r\|+\|\bar u_r\|\|v_s\|\bigr)\le\tfrac12\bigl(\bar b\,|v|_\sharp+\|\bar u_r\|\|v_s\|\bigr),
+\end{aligned}
+\end{equation}
+where $\bar b=(\|\bar u_w\|^2+\|\bar u_s\|^2)^{1/2}$. For $v\in V_\infty$ let $N(v)=F_\infty(\bar u+v)-F_\infty(\bar u)-DF_\infty(\bar u)v$. This is the part $k\ne0$ of
+\[
+\diver(v\otimes v)+\diver\bigl(\tilde U[v](e_1\otimes\bar u+\bar u\otimes e_1)\bigr)+\diver\bigl((m(\bar u,v)+\tilde U[v])(e_1\otimes v+v\otimes e_1)\bigr) .
+\]
+By \eqref{eq:gprod}
+\begin{equation}\label{eq:quad}
+\|N(v)\|_{V_\infty'}\le\|v\|_{L^4}^2+|v|_\sharp\max(|v|_\sharp,\|v_s\|)\bigl(|\bar u|_\sharp+|v|_\sharp\bigr)+|v|_\sharp\bigl(\bar b\,|v|_\sharp+\|\bar u_r\|\|v_s\|\bigr).
+\end{equation}
+The inequality of Hausdorff and Young, H\"older's inequality in the frequency $(k,\xi)$ and $\frac1{2\pi}\int(k^2+\xi^2)^{-2}\dd\xi=\frac1{4k^3}$ give
+\begin{equation}\label{eq:C4}
+\|v\|_{L^4}^2\le C_4\|v\|_X^2,\qquad C_4=\Bigl(\sum_{k\ne0}\frac1{4k^3}\Bigr)^{1/2}.
+\end{equation}
+The long waves make the bound $\|v\|\le k_{\min}^{-1}\|v\|_X$ rather large, where $k_{\min}$ is the smallest $k\ne0$ of the lattice. So we use all three bounds in \eqref{eq:invbound}.
+\begin{proposition}\label{prop:nk}
+Let the assumptions of Theorem~\ref{thm:crit} hold for $\sigma=0$, with $\|R\|<1$, and let $\kap_0$, $\kap_\sharp$ and $\kap_s$ be the numbers in \eqref{eq:invbound}. Let $\varrho_0\ge\|F_\infty(\bar u)\|_{V_\infty'}$ with the dual norm of $\|\nabla v\|$, and
+\[
+\Lambda=C_4\kap_0^2+\kap_\sharp\bigl(\bar b\,\kap_\sharp+\|\bar u_r\|\kap_s\bigr)+\kap_\sharp\max(\kap_\sharp,\kap_s)\bigl(|\bar u|_\sharp+2\kap_\sharp\varrho_0\bigr),\qquad\varrho_*=(1+4\Lambda\varrho_0)\varrho_0 .
+\]
+If $16\,\Lambda\varrho_0<1$ and $\kap_0\varrho_*<\|\bar u\|_X$, then there is $w\in V_\infty$, $w\ne0$, with $F_\infty(w)=0$ and
+\begin{equation}\label{eq:radii}
+\|w-\bar u\|_X\le\varrho:=\kap_0\varrho_*,\qquad|w-\bar u|_\sharp\le\varrho_\sharp:=\kap_\sharp\varrho_*,\qquad\|(w-\bar u)_s\|\le\varrho_s:=\kap_s\varrho_*,
+\end{equation}
+and \textup{(H1)} and \textup{(H2)} hold.
+\end{proposition}
+\begin{proof}
+On $V_\infty$ we use the norm $|v|_*=\max(\|v\|_X/\kap_0,|v|_\sharp/\kap_\sharp,\|v_s\|/\kap_s)$. Then $|DF_\infty(\bar u)^{-1}f|_*\le\|f\|_{V_\infty'}$. By \eqref{eq:quad} and \eqref{eq:C4} $\|N(v)\|_{V_\infty'}\le A|v|_*^2+A'|v|_*^3$ with $A'=\kap_\sharp^2\max(\kap_\sharp,\kap_s)$ and $A=\Lambda-2A'\varrho_0$. This is at most $\Lambda|v|_*^2$ if $|v|_*\le2\varrho_0$. For the differences we need a bilinear form of \eqref{eq:meanest}: for $v,v'\in V_\infty$
+\[
+|m(v,v')|\le\tfrac12\bigl(\|v_w\|\|v'_w\|+\|v_s\|\|v'_r\|+\|v'_s\|\|v_r\|\bigr)\le\tfrac12\bigl(|v|_\sharp\max(|v'|_\sharp,\|v'_s\|)+|v'|_\sharp\max(|v|_\sharp,\|v_s\|)\bigr).
+\]
+This follows from $\|v_w\|\|v'_w\|\le|v'|_\sharp(|v|_\sharp-\|v_r\|)+|v|_\sharp(|v'|_\sharp-\|v'_r\|)$, which is the inequality $((1-a^2)(1-b^2))^{1/2}\le2((1-a)(1-b))^{1/2}\le(1-a)+(1-b)$ for $a,b\in[0,1]$. So if $|v|_*,|v'|_*\le2\varrho_0$, then
+\[
+\|N(v)-N(v')\|_{V_\infty'}\le\bigl(4A\varrho_0+12A'\varrho_0^2\bigr)|v-v'|_*\le8\Lambda\varrho_0|v-v'|_* .
+\]
+Since $4\Lambda\varrho_0\le1$ and $8\Lambda\varrho_0<\frac12$, the map $v\mapsto-DF_\infty(\bar u)^{-1}(F_\infty(\bar u)+N(v))$ is a contraction of the ball $|v|_*\le2\varrho_0$. Its fixed point $v$ gives $w=\bar u+v$, and $|v|_*\le\varrho_0+\Lambda|v|_*^2\le\varrho_*$. This is \eqref{eq:radii}. Finally let $v'\in V_\infty$ and $DF_\infty(w)v'=0$. All terms of this equation other than $y\partial_xv'$ belong to $V_\infty'$. So $v'$ is in the domain of $\mathcal A$, and $v'=-DF_\infty(\bar u)^{-1}DN(w-\bar u)v'$. Hence $|v'|_*\le\frac12|v'|_*$ and $v'=0$.
+\end{proof}
+
+\subsection{The unstable eigenvalue}
+Let $w$, $\varrho$, $\varrho_\sharp$ and $\varrho_s$ be as in Proposition~\ref{prop:nk}. Let $\bar\sigma>0$ and $\bar\varphi$, with $\|\bar\varphi\|=1$, be a numerical eigenpair, so that $\bar\varphi$ is in the domain of $\mathcal A$ and $\rho=\mathcal A\bar\varphi$ is small in $X'$. From now on $\sigma=\bar\sigma$ in the definitions of $X$ and $\mathcal A$. As in \cite[Lemma 2.6]{CIJP} and \cite[Section 2.7]{Cadiot} we add the eigenvalue as an unknown and one scalar condition for the normalization. In \cite{CIJP} this condition is a part of the domain, and approximate solutions of the direct problem are used. In \cite[Proposition 2.14]{Cadiot} an approximate adjoint eigenfunction is used for the normalization and for the bound of the scalar unknown (see (2.56) and (2.60) there). Here the normalization is made with $\bar\varphi$, and the approximate adjoint eigenfunction $\psi$ is used for the scalar unknown $\mu$ only. On $D(\mathcal A)\times\R$ consider the operator
+\[
+\mathcal M(u,\mu)=\bigl(\mathcal Au+\mu\bar\varphi,\ (u,\bar\varphi)\bigr)\in X'\times\R .
+\]
+\begin{theorem}\label{thm:border}
+Assume \eqref{eq:qlow} and \eqref{eq:G}. Let $Z_1,\dots,Z_N$ and $\psi$ be admissible, $(\bar\varphi,\psi)=1$, let $\mu_1,\dots,\mu_N\in\R$, and
+\[
+r_j(\varphi)=a(\varphi,Z_j)+\mu_j(\varphi,\bar\varphi)-\ell_j(\varphi),\qquad r_\psi(\varphi)=a(\varphi,\psi),\qquad\hat e=\Bigl(\sum_jb_j(\bar\varphi,Z_j)^2\Bigr)^{1/2}.
+\]
+Let $\|R\|$, $\|Z\|$ and $t$ be defined as in Theorem~\ref{thm:crit}, let $t_1$ be a number with $|(\bar\varphi,Tu)|\le t_1q(u)^{1/2}$ for all $u$ (see Lemma~\ref{lem:t1}), and put
+\[
+\hat R=\|R\|+\hat e\|r_\psi\|_q,\qquad\hat Z=\|Z\|+\hat e\|\psi\|_X,\qquad\hat\beta=t+t_1\|\psi\|_X+2\hat Z\hat R,\qquad\gamma=1-t_1\|r_\psi\|_q-\hat R^2 .
+\]
+If $\gamma>0$, then $\mathcal M$ is bijective, and for $\mathcal M(u,\mu)=(f,0)$ we have
+\begin{equation}\label{eq:borderbound}
+\begin{gathered}
+\|u\|_X\le\kap_1\|f\|_{X'},\qquad|\mu|\le\kap_\mu\|f\|_{X'},\\
+\kap_1=c_0^{-1/2}\kap,\qquad\kap_\mu=\|\psi\|_X+\|r_\psi\|_q\kap,\qquad\kap=\frac{\hat\beta+(\hat\beta^2+4\gamma\hat Z^2)^{1/2}}{2\gamma} .
+\end{gathered}
+\end{equation}
+\end{theorem}
+\begin{proof}
+Let $\mathcal M(u,\mu)=(f,0)$ and $V=q(u)^{1/2}$. We test the first component with $\psi$ and get $f(\psi)=r_\psi(u)+\mu$. So $|\mu|\le\|\psi\|_X\|f\|_{X'}+\|r_\psi\|_qV$. We test it with $Z_j$. Since $(u,\bar\varphi)=0$, this gives $\ell_j(u)=f(Z_j)-r_j(u)-\mu(\bar\varphi,Z_j)$. As before
+\[
+\Bigl(\sum_jb_j\ell_j(u)^2\Bigr)^{1/2}\le\|Z\|\|f\|_{X'}+\|R\|V+\hat e|\mu|\le\hat Z\|f\|_{X'}+\hat RV .
+\]
+Now $a(u,Tu)=f(Tu)-\mu(\bar\varphi,Tu)\le t\|f\|_{X'}V+t_1|\mu|V$. With \eqref{eq:G} we get $\gamma V^2\le\hat\beta\|f\|_{X'}V+\hat Z^2\|f\|_{X'}^2$, and so $V\le\kap\|f\|_{X'}$. This proves \eqref{eq:borderbound} and that $\mathcal M$ is injective. It is a perturbation of finite rank of $(u,\mu)\mapsto(\mathcal Au,0)$, so its index is $0$, and $\mathcal M$ is bijective.
+\end{proof}
+
+Let $C_4$ be as in \eqref{eq:C4}, $\bar b$ as in \eqref{eq:meanest}, $\max|\bar\varphi|$ a bound for $|\bar\varphi(x,y,z)|$, and
+\begin{gather*}
+\delta_U=\tfrac12\bigl(\bar b\,\varrho_\sharp+\|\bar u_r\|\varrho_s+\varrho_\sharp\max(\varrho_\sharp,\varrho_s)\bigr),\qquad d=2C_4\varrho+\frac{2\delta_U}{\bar\sigma^{1/2}}+\frac{2\varrho_\sharp}{(4\bar\sigma)^{1/4}},\\
+s\ge\|\rho\|_{X'}+2\delta_U|\bar\varphi|_\sharp+2\max|\bar\varphi|\bigl(\varrho_\sharp^2+\varrho_s^2\bigr)^{1/2},\qquad g=1-\kap_1d .
+\end{gather*}
+\begin{proposition}\label{prop:eig}
+Let the hypotheses of Theorem~\ref{thm:border} be satisfied, with $\gamma>0$, and let $\kap_1$ and $\kap_\mu$ be the numbers in \eqref{eq:borderbound}. If
+\begin{equation}\label{eq:eigcond}
+g>0,\qquad4\,\kap_1\kap_\mu s<\bar\sigma g^2,\qquad2\kap_\mu s<\bar\sigma g,
+\end{equation}
+then there are $\varphi\in X$ and $\sigma_0>0$ with $\sigma_0\varphi+\cL_\infty\varphi=0$, $(\varphi,\bar\varphi)=1$ and $|\sigma_0-\bar\sigma|\le2\kap_\mu s/g$. So \textup{(H3)} holds, with a real eigenvalue and an eigenfunction that has the symmetries \eqref{eq:sym}.
+\end{proposition}
+\begin{proof}
+Let $\mathcal Du=\diver(E\otimes u+u\otimes E)$ with $E=(\tilde U[w]-\bar W)e_1+e$, $e=w-\bar u$. We look for $\varphi=\bar\varphi+u$ and $\sigma_0=\bar\sigma+\mu$ with $(u,\bar\varphi)=0$. The equation $\sigma_0\varphi+\cL_\infty\varphi=0$, tested with the fields in $X$, is equivalent to
+\begin{equation}\label{eq:fixeig}
+\mathcal M(u,\mu)=(f,0),\qquad f=-\rho-\mathcal D\bar\varphi-\mathcal Du-\mu u .
+\end{equation}
+\emph{The perturbation $\mathcal D$.} We claim that $\|\mathcal Du\|_{X'}\le d\|u\|_X$ and $\|\rho\|_{X'}+\|\mathcal D\bar\varphi\|_{X'}\le s$. By \eqref{eq:meanest} and \eqref{eq:radii} $|\tilde U[w]-\bar W|=|m(\bar u,e)+\tilde U[e]|\le\delta_U$. Write $u=Ue_1+u_{\ne}$. The products of two mean flows are free of divergence. So by \eqref{eq:gprod} the first part of $E$ contributes at most $2\delta_U|u|_\sharp$ to $\|\mathcal Du\|_{X'}$, and $|u|_\sharp\le\|u\|\le\bar\sigma^{-1/2}\|u\|_X$. The products of $e$ and $u_{\ne}$ contribute at most $2\|e\|_{L^4}\|u_{\ne}\|_{L^4}\le2C_4\varrho\|u\|_X$. The products of $e$ and $Ue_1$ contribute at most $2\sup|U|\,|e|_\sharp$, again by \eqref{eq:gprod}, and $\sup|U|^2\le\|U\|\|U'\|\le\frac12\bar\sigma^{-1/2}\|u\|_X^2$. This proves the first claim. For the second one use $\|e\otimes\bar\varphi+\bar\varphi\otimes e\|\le2\max|\bar\varphi|\,\|e\|$ and $\|e\|^2\le\varrho_\sharp^2+\varrho_s^2$.
+
+\emph{Contraction.} For $f\in X'$ let $(u_f,\mu_f)=\mathcal M^{-1}(f,0)$. We need a fixed point of $\Theta(f)=-\rho-\mathcal D\bar\varphi-\mathcal Du_f-\mu_fu_f$ in $X'$. Since $\|\mu u\|_{X'}\le\bar\sigma^{-1/2}|\mu|\|u\|\le\bar\sigma^{-1}|\mu|\|u\|_X$, \eqref{eq:borderbound} gives
+\begin{align*}
+\|\Theta(f)\|_{X'}&\le s+\kap_1d\,\|f\|_{X'}+\bar\sigma^{-1}\kap_1\kap_\mu\|f\|_{X'}^2,\\
+\|\Theta(f)-\Theta(f')\|_{X'}&\le\bigl(\kap_1d+\bar\sigma^{-1}\kap_1\kap_\mu(\|f\|_{X'}+\|f'\|_{X'})\bigr)\|f-f'\|_{X'} .
+\end{align*}
+Let $\|f\|_{X'},\|f'\|_{X'}\le2s/g$. By \eqref{eq:eigcond} the first bound is at most $s+2(1-g)s/g+s=2s/g$, and the last bracket is less than $1-g+g=1$. So $\Theta$ is a contraction of this ball. The fixed point gives $\varphi$ and $\sigma_0=\bar\sigma+\mu_f$ with $|\mu_f|\le2\kap_\mu s/g<\bar\sigma$, and $\varphi\ne0$ since $(\varphi,\bar\varphi)=1$.
+
+\emph{All test fields.} So far the equation holds for test fields with the symmetries \eqref{eq:sym}. The functional $\sigma_0\varphi+\cL_\infty\varphi$ is invariant under the finite group generated by \eqref{eq:sym}. Its value at a divergence-free test field does not change if the field is replaced by its average over the group, so it vanishes. The mean of the third component of a test field is no exception, since the average has none.
+\end{proof}
+
+\subsection{Trial fields and the dual norm of a residual}\label{sec:dual}
+\emph{Trial fields.} Let $0=y_0<y_1<\dots<y_E=Y$. The points and the end points of the intervals that occur in the functionals of Lemma~\ref{lem:G} are among these points. A trial field has finitely many wave numbers $k\ne0$. On each interval $[y_{e-1},y_e]$ the functions $v''$ and $\eta'$ are polynomials of degree at most $p-1$, and for $y>Y$ both $v$ and $\eta$ are polynomials times $e^{-k(y-Y)}$. The functions $v$, $v'$ and $\eta$ are continuous at all points $y_e$, also at $Y$. By \eqref{eq:sym} and since the field is real,
+\begin{equation}\label{eq:refl}
+v(-y)=-\overline{v(y)},\qquad\eta(-y)=\overline{\eta(y)},
+\end{equation}
+and this defines the field for $y<0$. So we require $\Real v(0)=0$, $\Imag v'(0)=0$ and $\Imag\eta(0)=0$. The other symmetry relates the modes $(k_x,k_z)$ and $(k_x,-k_z)$, see \eqref{eq:orbit}. The free coefficients are decimal numbers, and the dependent ones are defined by these exact linear conditions. So a trial field is an exact object, and it belongs to $X$.
+
+\emph{The functional.} Let $u$ be a trial field, $\tilde U=\tilde U[u]$ and $P=y+\tilde U$, which is a piecewise polynomial of degree at most $2p+2$ on $[0,Y]$. Let $S=u\otimes u+P(e_1\otimes u+u\otimes e_1)$. (The tensor $P^2e_1\otimes e_1$ is free of divergence.) We write $S_{ij}$ also for the Fourier coefficients at the wave number $k$, and $H_i=\ii k_xS_{i1}+\ii k_zS_{i3}$. For a test field $\varphi$ with the Fourier coefficients $v_\varphi$, $\eta_\varphi$ at $k$, \eqref{eq:u13} shows that the part of $k$ in $\langle F_\infty(u),\varphi\rangle$ over $|y|<Y$ is
+\begin{gather}\label{eq:dens5}
+\frac1{k^2}\int_{-Y}^YA_2\bar v_\varphi''+A_1\bar v_\varphi'+A_0\bar v_\varphi+B_1\bar\eta_\varphi'+B_0\bar\eta_\varphi\dd y,\\
+\begin{aligned}\notag
+A_2&=v''+\ii(k_xS_{12}+k_zS_{32}),&A_1&=2k^2v'-k^2S_{22}-\ii(k_xH_1+k_zH_3),&A_0&=k^4v+k^2H_2,\\
+B_1&=\eta'-\ii(k_zS_{12}-k_xS_{32}),&B_0&=k^2\eta+\ii(k_zH_1-k_xH_3).
+\end{aligned}
+\end{gather}
+All five functions are piecewise polynomials of degree at most $3p+3$. For $y>Y$ we split $S$ into its part $P_Y(e_1\otimes u+u\otimes e_1)$, with $P_Y=y+\tilde U(Y)$, and the rest $S'=u\otimes u+(P-P_Y)(e_1\otimes u+u\otimes e_1)$, and in the same way for $y<-Y$. The rest contributes at most
+\begin{equation}\label{eq:sqtail}
+\|S'\|_{L^2(|y|>Y)}\le\sup_{|y|>Y}|u|\,\|u\|_{L^2(|y|>Y)}+\|u\|^3_{L^2(|y|>Y)}
+\end{equation}
+to the dual norm, since $|\tilde U-\tilde U(\pm Y)|\le\frac12\|u\|^2_{L^2(|y|>Y)}$ there. The linear part is integrated by parts. This leaves the strong residuals
+\[
+T_v=q''-k^2q-\ii k_xP_Yq,\quad q=v''-k^2v,\qquad T_\eta=-\eta''+k^2\eta+\ii k_xP_Y\eta+\ii k_zv ,
+\]
+and boundary terms at $Y$ (all values from the right)
+\begin{equation}\label{eq:gammas}
+\gamma_1=-v'''+2k^2v'+\ii k_x(P_Yv'-v),\qquad\gamma_2=v''+\ii k_xP_Yv,\qquad\gamma_3=\eta'-\ii k_zP_Yv .
+\end{equation}
+
+\begin{proposition}\label{prop:dual}
+On $[0,Y]$ let $G_1$, $G_2$, $G_3$ be the continuous functions with
+\[
+G_1'=A_0,\ G_1(Y)=\gamma_1,\qquad G_2'=A_1-G_1,\ G_2(Y)=\gamma_2,\qquad G_3'=B_0,\ G_3(Y)=\gamma_3 .
+\]
+Then the dual norm of the part of $F_\infty(u)$ that belongs to $k$, without the contribution of $S'$, is at most $D_k/k$ with
+\begin{align*}
+D_k={}&\sqrt2\,\bigl(\|A_2-G_2\|^2+\|B_1-G_3\|^2\bigr)^{1/2}_{L^2(0,Y)}\\
+&+\frac{|\Imag G_1(0)|}{k^{3/2}}+\frac{|\Real G_2(0)|}{k^{1/2}}+\frac{\sqrt2\,|\Real G_3(0)|}{k^{1/2}}+\sqrt2\Bigl(\frac{\|T_v\|}{k^2}+\frac{\|T_\eta\|}k\Bigr)_{L^2(Y,\infty)} .
+\end{align*}
+For a wave number $k$ that does not occur in $u$, the dual norm is at most $\sqrt2\,\|S-S_{22}\mathbf 1\|_{L^2(0,Y)}$ (Fourier coefficients at $k$), again without $S'$.
+\end{proposition}
+\begin{proof}
+On $(0,Y)$ we integrate the terms with $A_0$ and then $A_1-G_1$ by parts, and the term with $B_0$. The boundary terms at $Y$ cancel those of the tail by the choice of the $\gamma_i$. In detail, $\int_Y^\infty v''\bar v''_\varphi+2k^2v'\bar v'_\varphi+k^4v\bar v_\varphi$ gives $-v''\bar v_\varphi'+(v'''-2k^2v')\bar v_\varphi$ at $Y$, the pressure part of the transport term gives $\ii k_x(v-P_Yv')\bar v_\varphi$, and the flux $S_{12}=P_Yv$, which is present in \eqref{eq:dens5} but not in the strong form, gives $-\ii k_xP_Yv\,\bar v'_\varphi+\ii k_zP_Yv\,\bar\eta_\varphi$. By the symmetry the functions on $(-Y,0)$ are the reflected complex conjugates, up to the sign, and at $y=0$ the terms $-2\ii\Imag G_1(0)\,\bar v_\varphi(0)$, $-2\Real G_2(0)\bar v_\varphi'(0)$ and $-2\Real G_3(0)\bar\eta_\varphi(0)$ remain. The kernel of $(\partial_y^2-k^2)^{-1}$ gives
+\begin{gather*}
+|v_\varphi(0)|\le\tfrac12k^{-3/2}\|v_\varphi''-k^2v_\varphi\|,\qquad|v_\varphi'(0)|\le\tfrac12k^{-1/2}\|v_\varphi''-k^2v_\varphi\|,\\
+|\eta_\varphi(0)|\le(2k)^{-1/2}\bigl(\|\eta_\varphi'\|^2+k^2\|\eta_\varphi\|^2\bigr)^{1/2} .
+\end{gather*}
+By \eqref{eq:dens} we have for the norm of $V_\infty$, that is, for $\sigma=0$, $k^2\|\varphi_k\|_X^2=\|v_\varphi''-k^2v_\varphi\|^2+\|\eta_\varphi'\|^2+k^2\|\eta_\varphi\|^2$, and this is at least $\|v_\varphi''\|^2+\|\eta_\varphi'\|^2$ and at least $k^4\|v_\varphi\|^2+k^2\|\eta_\varphi\|^2$. This proves the first claim. (The part of $k$ is a functional of the single Fourier coefficient $\varphi_k$, and we mean its norm as such.) For the second one note that a multiple of the identity in $S$ is a pressure, and use $|\langle\diver S,\varphi\rangle|\le\|S\|\|\nabla\varphi\|$.
+\end{proof}
+
+By the inequality of Cauchy and Schwarz for the sum over $k$, $\|F_\infty(u)\|_{V_\infty'}$, with the dual norm of $\|\nabla v\|$, is at most the square root of the sum of the squares of these bounds over \emph{all} $k\ne0$ of the lattice, plus the right side of \eqref{eq:sqtail}. Only finitely many $k$ occur in $S$.
+
+\begin{remark}
+The bound is usually close to the true norm if $u$ is a Galerkin solution. For then, up to the traces at $0$ and the influence of the tail, $A_2-G_2$ and $B_1-G_3$ are orthogonal to the second and the first derivatives of the trial functions. So their Legendre coefficients of low degree are small, there is no loss for small $k$, and jumps of $v''$ and $\eta'$ do no harm. This is not used in the proof. All coefficients are kept.
+\end{remark}
+
+\emph{Exact evaluation.} The products in $S$ are trigonometric polynomials in $(x,z)$ and polynomials in $y$. They are evaluated at $(4M+1)(4N+1)$ points in $(x,z)$, where $M,N$ are the largest indices of $u$, and at $3p+4$ Gauss points in each interval. This gives all Fourier coefficients for $k\ne0$ and all Legendre coefficients of $S$ without truncation or aliasing. For a product of two fields with the largest indices $M_1,M_2$ in the direction $x$ at least $2(M_1+M_2)+1$ points are used in this direction, and in the same way for $z$; this is needed in the linear problems below. The functions $G_i$ are computed by exact integration of Legendre series, and the norms are sums of squares of Legendre coefficients. In the computations for $\bar u$ and $\bar\varphi$ all numbers are balls with a midpoint of 192 bits and a rigorous radius (\cite{Arb}, now a part of FLINT); the fields $Z_j$ and $\psi$ are treated differently, see below.
+
+\emph{Test of the program.} For random fields the functional $\langle F_\infty(u),\varphi\rangle$ was also computed by an independent program, from the definition and by numerical integration in $x,y,z$. The values agree to 12 digits.
+
+\emph{The linear problems.} All residuals in Theorems~\ref{thm:crit} and \ref{thm:border} are functionals of the form
+\begin{equation}\label{eq:linres}
+r(\varphi)=\int_\R\mean{\nabla Z:\nabla\varphi+\sigma Z\cdot\varphi+F\cdot\varphi}\dd y-\ell(\varphi),
+\end{equation}
+where $\ell$ is a linear combination of the functionals $\ell_j$ and
+\begin{equation}\label{eq:Fcases}
+\begin{aligned}
+&\text{for }r_j:&&Z=Z_j,\quad F=-2E(Z_j)B+\mu_j\bar\varphi;\qquad\text{for }r_\psi:\quad Z=\psi,\quad F=-2E(\psi)B;\\
+&\text{for }\rho:&&Z=\bar\varphi,\quad F=(B\cdot\nabla)\bar\varphi+(\bar\varphi\cdot\nabla)B .
+\end{aligned}
+\end{equation}
+In Theorem~\ref{thm:crit} there is no term with $\bar\varphi$, that is, $\mu_j=0$.
+Let $Z=Ue_1+\sum_{k\ne0}Z_ke^{\ii k\cdot(x,z)}$ be a trial field with $Z_k=0$ for $|y|>Y$, so that $v=v'=\eta=0$ at $Y$. This is required for all $Z_j$, for $\psi$ and for $\bar\varphi$. The function $U$ is odd and continuous, $U'$ is a polynomial of degree at most $p-1$ on each interval, and $U$ is constant for $y>Y$, with $U(Y)=0$ if $\sigma>0$. Then $F$ has the symmetries \eqref{eq:sym}, it is a polynomial in $y$ on each interval, and it vanishes for $|y|>Y$. For $k\ne0$ let $v,\eta$ belong to $Z_k$ and let $F_k$ be the Fourier coefficient of $F$. By \eqref{eq:u13} the part of $k$ in $r(\varphi)$ is \eqref{eq:dens5} with
+\begin{align*}
+A_2&=v'',\qquad A_1=(2k^2+\sigma)v'-\ii(k_xF_{k,1}+k_zF_{k,3}),\qquad B_1=\eta',\\
+A_0&=k^2(k^2+\sigma)v+k^2F_{k,2}-k^2\sum_i\zeta_i\delta_{y_i},\\
+B_0&=(k^2+\sigma)\eta+\ii(k_zF_{k,1}-k_xF_{k,3})-k^2\sum_I\zeta_I|I|^{-1}\mathbf 1_I .
+\end{align*}
+Here $\zeta_i$ and $\zeta_I$ come from $\ell$. If $\ell$ contains $x_1\Real v(y_i)+x_2\Imag v(y_i)$, then $\zeta_i=(x_1+\ii x_2)/n$ at $(k,y_i)$, where $n$ is the number of points in the orbit of $(k,y_i)$, and in the same way for the means of $\eta$. At the other points of the orbit the coefficients follow from the symmetries: with $k=2\pi(m_1/L_x,m_2/L_z)$ and $\epsilon_k=(-1)^{m_1+m_2}$ the pair $(\zeta_v,\zeta_\eta)$ becomes
+\begin{equation}\label{eq:orbit}
+(\overline{\zeta_v},\overline{\zeta_\eta})\text{ at }(-k,y),\qquad(-\overline{\zeta_v},\overline{\zeta_\eta})\text{ at }(k,-y),\qquad(\epsilon_k\zeta_v,-\epsilon_k\zeta_\eta)\text{ at }(k_x,-k_z,y),
+\end{equation}
+and the functions $v$, $\eta$ of every field in $X$ have the same symmetries. Functionals that vanish on $X$ for this reason are omitted. So it is sufficient to compute with one $k$ of each orbit and with $y\ge0$. For the mean flow the part is $\int_{-Y}^YC_1\Psi'+C_0\Psi\dd y$ with $\varphi_0=\Psi e_1$, $C_1=U'$ and $C_0=\sigma U+\mean{F_1}-\ell_0$. Here $\ell_0$ is the \emph{odd} distribution that represents the part of $\ell$ at $k=0$: a term $x_1\Psi(s)$ of $\ell$, $s>0$, gives $\frac{x_1}2(\delta_s-\delta_{-s})$, and a term $x_1\Pi_I\Psi$ with $I\subset[0,\infty)$ gives $\frac{x_1}{2|I|}(\mathbf 1_I-\mathbf 1_{-I})$.
+
+For each $k\ne0$ and each interval $(y_{i-1},y_i)$ we choose polynomials $G_1,G_2,G_3$ in one of the following ways.
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item $G_1'=A_0$ without its point masses, $G_2'=A_1-G_1$ and $G_3'=B_0$. The three constants of integration are free on each interval.
+\item If $v=\eta=0$ on the interval, one can also take $G_2=G_3=0$ and any polynomial $G_1$.
+\end{enumerate}
+For $y>Y$ let $G_1=G_2=G_3=0$. For $i\ge1$ let
+\[
+K_i=G_1(y_i+0)-G_1(y_i-0)+k^2\zeta_i,\quad J_i=G_2(y_i+0)-G_2(y_i-0),\quad L_i=G_3(y_i+0)-G_3(y_i-0),
+\]
+where $\zeta_i=0$ if there is no point mass at $(k,y_i)$. If there is a functional at $y=0$ with the coefficient $\zeta_0$, half of it belongs to each half-line, and we put $G_1(0)=G_1(0+)+\frac12k^2\zeta_0$. For the mean flow let $G_0'=C_0$ on $(0,\infty)$ and $G_0(Y+0)=0$; $G_0$ jumps where $C_0$ has a point mass. Suppose that there are even functions $\mathsf w_0,\mathsf w_k,\mathsf w_k',\mathsf V_k,\mathsf V_k'$ of $y$, the same for all signs of $k_x$ and $k_z$, with $\mathsf w_0,\mathsf w_k,\mathsf w_k'\ge c_0$, $\mathsf V_k\ge\mathsf w_k$, $\mathsf V_k'\ge\mathsf w_k'$, such that, with $\varphi=\Psi e_1+\sum_{k\neq0}\varphi_ke^{\ii k\cdot(x,z)}$,
+\begin{equation}\label{eq:weightsq}
+\begin{aligned}
+q(\varphi)\ge\int_\R \mathsf w_0|\Psi'|^2+\sum_{k\ne0}\frac1{k^2}\Bigl(&\mathsf w_k|v_\varphi''|^2+\mathsf V_k\bigl(2k^2|v_\varphi'|^2+k^4|v_\varphi|^2\bigr)\\
+&+\mathsf w_k'|\eta_\varphi'|^2+\mathsf V_k'k^2|\eta_\varphi|^2\Bigr)\dd y .
+\end{aligned}
+\end{equation}
+For $q$ as in \eqref{eq:q} take $\mathsf w_0=w_0$, $\mathsf w_k=w_k\Lambda_k$, $\mathsf V_k=V_k\Lambda_k$, $\mathsf w_k'=w_k'$ and $\mathsf V_k'=V_k'$. For $i\ge1$ let $\mathsf W_{i,k}$ and $\mathsf W_{i,k}'$ be the infima of $\mathsf w_k$ and $\mathsf w_k'$ over $y>y_i$, and
+\begin{equation}\label{eq:njump}
+n_{i,k}^2=\frac4{3k^5\mathsf W_{i,k}}\bigl(|K_i|^2-k\Real(K_i\bar J_i)+k^2|J_i|^2\bigr)+\frac{2|L_i|^2}{k^3\mathsf W_{i,k}'} .
+\end{equation}
+\begin{proposition}\label{prop:lin}
+We have $\|r\|_q\le\|T_1\|+\|T_2\|+\|T_3\|+\|T_4\|+\bigl(\sum_{k\ne0}\bigl(\sum_{i\ge1}n_{i,k}\bigr)^2\bigr)^{1/2}$ with
+\begin{gather*}
+\|T_1\|^2=2\int_0^Y\frac{|C_1-G_0|^2}{\mathsf w_0}\dd y+2\sum_{k\ne0}\frac1{k^2}\int_0^Yg_k\dd y,\\
+\|T_2\|^2=\sum_{k\ne0}\frac{|\Imag G_1(0)|^2}{c_0\,k^5},\qquad\|T_3\|^2=\sum_{k\ne0}\frac{|\Real G_2(0)|^2}{c_0\,k^3},\qquad\|T_4\|^2=\sum_{k\ne0}\frac{2|\Real G_3(0)|^2}{c_0\,k^3},
+\end{gather*}
+where on the intervals with the choice \textup{(a)} and \textup{(b)}, respectively,
+\[
+g_k=\frac{|A_2-G_2|^2}{\mathsf w_k}+\frac{|B_1-G_3|^2}{\mathsf w_k'},\qquad g_k=\frac{|A_1-G_1|^2}{2k^2\mathsf V_k}+\frac{|A_0-G_1'|^2}{k^4\mathsf V_k}+\frac{|B_0|^2}{k^2\mathsf V_k'} .
+\]
+With $\mathsf w_0=\mathsf w_k=\mathsf w_k'=\mathsf V_k=\mathsf V_k'=c_0=1$ this is a bound for the norm of $r$ in $X'$.
+\end{proposition}
+\begin{proof}
+The terms with $\sigma$ in the $A_i$ and $B_i$ come from $k^2Z_k\cdot\overline{\varphi_k}=v'\bar v_\varphi'+k^2v\bar v_\varphi+\eta\bar\eta_\varphi$. Let $k\ne0$. On each interval we write $A_0\bar v_\varphi=(A_0-G_1')\bar v_\varphi+(G_1\bar v_\varphi)'-G_1\bar v_\varphi'$, then $(A_1-G_1)\bar v_\varphi'=(A_1-G_1-G_2')\bar v_\varphi'+(G_2\bar v_\varphi')'-G_2\bar v_\varphi''$ and $B_0\bar\eta_\varphi=(B_0-G_3')\bar\eta_\varphi+(G_3\bar\eta_\varphi)'-G_3\bar\eta_\varphi'$. With the choice (a) there remains the integral of $(A_2-G_2)\bar v_\varphi''+(B_1-G_3)\bar\eta_\varphi'$. With the choice (b) we have $A_2=B_1=0$, and there remains that of $(A_1-G_1)\bar v_\varphi'+(A_0-G_1')\bar v_\varphi+B_0\bar\eta_\varphi$. By the inequality of Cauchy and Schwarz and \eqref{eq:weightsq} these integrals, multiplied by $k^{-2}$ and summed over all $k$, all intervals and both half-lines, give $T_1$. The boundary terms and the point masses at $y_i$, $i\ge1$, are together
+\[
+-k^{-2}\bigl(K_i\bar v_\varphi(y_i)+J_i\bar v_\varphi'(y_i)+L_i\bar\eta_\varphi(y_i)\bigr),
+\]
+and the terms at $-y_i$ are the reflected ones and have the same modulus. We estimate them with the part of $q$ over $y>y_i$ and $y<-y_i$, respectively. For $f\in H^2(0,\infty)$ and $g\in H^1(0,\infty)$
+\begin{gather*}
+\int_0^\infty|f''|^2+2k^2|f'|^2+k^4|f|^2\dd y\ge2k^3|f(0)|^2+2k^2\Real\bigl(f(0)\overline{f'(0)}\bigr)+2k|f'(0)|^2,\\
+\int_0^\infty|g'|^2+k^2|g|^2\dd y\ge k|g(0)|^2,
+\end{gather*}
+because the integrals are smallest for the solutions $f=(f(0)+(f'(0)+kf(0))y)e^{-ky}$ and $g=g(0)e^{-ky}$ of the Euler equations. The quadratic form on the right side in $(f(0),f'(0))$ has the determinant $3k^4$, and the inverse matrix gives $|K\bar f(0)+J\bar f'(0)|^2\le\frac2{3k^3}(|K|^2-k\Real(K\bar J)+k^2|J|^2)$ times the first integral. With \eqref{eq:weightsq} the norm of the terms at $y_i$ and $-y_i$ together, for one $k$, is at most $n_{i,k}$. For each $k$ we add over $i$, and different $k$ are orthogonal. The terms at $y=0$ are estimated as in the proof of Proposition~\ref{prop:dual} with $\mathsf w_k,\mathsf w_k'\ge c_0$ and give $T_2$, $T_3$, $T_4$. For the mean flow we integrate $C_0\Psi$ by parts. There is no boundary term at $0$, since $\Psi(0)=0$, and none at $\pm Y$, since $G_0(Y+0)=0$ and a point mass at $Y$ is contained in the jump of $G_0$. For $|y|>Y$ nothing is left.
+\end{proof}
+\begin{remark}
+In the choice (a) we take the constants such that $A_2-G_2$ is orthogonal to the polynomials of degree at most $1$ and $B_1-G_3$ to the constants on each interval. If $Z$ is a Galerkin solution for the same operator, and if the values of $v$, $v'$ and $\eta$ at $y_i$ can be prescribed independently for the trial functions with the wave number $k$, then $K_i$, $J_i$ and $L_i$ vanish up to rounding. This is not used in the proof. All jumps are computed and bounded. The choice (b) is used for the wave numbers of $F$ that do not occur in $Z$, with $G_1=-k^2(Z\cdot\bar u)_k$. This means that $F$ is replaced by $F+\nabla(Z\cdot\bar u)$, which is the same functional; in our case the bound becomes smaller.
+\end{remark}
+For the maps in Theorems~\ref{thm:crit} and \ref{thm:border} the choice (a) or (b) is made once for each $k$ and each interval, for all $j$ together, and the constants of integration and the polynomial $G_1$ in (b) are the linear functions of $(Z,F,\ell)$ in the last remark. Then the vectors $T_1,\dots,T_4$ depend linearly on $(Z,F,\ell)$, and $n_{i,k}$ is the length of a vector $N_{i,k}$ that does so as well, since $|K|^2-k\Real(K\bar J)+k^2|J|^2=|K-\frac k2J|^2+\frac34k^2|J|^2$. If $\mathsf w_0,\mathsf w_k,\mathsf w_k',\mathsf V_k,\mathsf V_k'$ are replaced by lower bounds with the same symmetry that are constant on each interval, then in the basis of the normalized Legendre polynomials they are finite vectors. We use one $k$ of each orbit and real vectors: the real and the imaginary part of each coefficient are separate entries, multiplied by the square root of the number of $k$ in the orbit. So for the map in Theorem~\ref{thm:crit}
+\begin{equation}\label{eq:opnorm}
+\|R\|\le\sum_{i=1}^4\|\mathbf T_i\|+\Bigl(\sum_{k\ne0}\Bigl(\sum_{i\ge1}\|\mathbf N_{i,k}\|\Bigr)^2\Bigr)^{1/2},
+\end{equation}
+where $k$ runs over the chosen representatives, the columns of the matrices $\mathbf T_i$ and $\mathbf N_{i,k}$ are the vectors $T_i$ and $N_{i,k}$ for $b_j^{1/2}r_j$, and $\|\cdot\|$ is the norm from $\ell^2$ to $\ell^2$, which is at most the Frobenius norm. The number $\|Z\|$ is the norm of a matrix as well, whose columns are the coefficients of $b_j^{1/2}Z_j$ in an orthonormal basis for the norm of $X$. The conditions $\|\bar\varphi\|=1$ and $(\bar\varphi,\psi)=1$ hold exactly: $\bar\varphi$ and $\psi$ are trial fields divided by real numbers which are defined by these conditions. For $\bar\varphi$ this number enters the computation as a ball, and for $\psi$ all bounds are divided by a lower bound for it. For the norm of a matrix $\mathbf T$ we use $\|\mathbf T\|^{2n}\le\|(\mathbf T^{\mathsf T}\mathbf T)^n\|_{\mathrm F}$ with the Frobenius norm and $n=2^i\le32$. The squares of the rows for wave numbers with a very small share are added to $\|\mathbf T\|^2$ and not used in the product.
+
+\emph{A short series for the state.} In the residuals $r_j$ and $r_\psi$ we replace $B$ on each interval by a Legendre series of low degree with fewer waves. The error $\eps_i$ in the next lemma is bounded by the sum of the absolute values of all Fourier--Legendre coefficients that are left out. In $\rho$ the full state is used.
+\begin{lemma}\label{lem:short}
+Let $|B-\tilde B|\le\eps_i$ for $y_{i-1}<|y|<y_i$. If $B$ is replaced by $\tilde B$ in all $r_j$, then $\|R\|$ changes by at most
+\[
+\sqrt2\,\|Z\|\Bigl(\frac{\max_i\eps_i}{\min(c_\sharp,c_s)^{1/2}}+\Bigl(\frac1{c_0}\sum_i\eps_i^2\,\frac{y_i^2-y_{i-1}^2}2\Bigr)^{1/2}\Bigr),
+\]
+and $\|r_\psi\|_q$ by at most the same expression with $\|\psi\|_X$ in place of $\|Z\|$.
+\end{lemma}
+\begin{proof}
+Let $x\in\ell^2$, $|x|\le1$ and $Z=\sum_jx_jb_j^{1/2}Z_j$, so $\|\nabla Z\|\le\|Z\|$, where $\|Z\|$ on the right side is the norm of the map. The functional $\sum_jx_jb_j^{1/2}r_j(\varphi)$ changes by $2\int\mean{\varphi\cdot E(Z)(B-\tilde B)}\dd y$. Since $\diver Z=0$, we have $\|E(Z)\|^2=\frac12\|\nabla Z\|^2$. It remains to estimate the norm of $|\varphi||B-\tilde B|$ in $L^2$. By \eqref{eq:qlow} $\|\varphi_{\ne}\|^2\le q(\varphi)/\min(c_\sharp,c_s)$. For the mean flow $\Psi$ of $\varphi$ we use $|\Psi(y)|^2\le y\int_0^y|\Psi'|^2$ for $y>0$, and in the same way for $y<0$.
+\end{proof}
+In the same way $\bar\varphi$ is replaced by a short series in $r_j$, $\hat e$, $(\bar\varphi,\psi)$ and $t_1$. If the error has at most the norm $\eps_\varphi$ in $L^2$, then $\|R\|$ changes by at most $(\sum_jb_j\mu_j^2)^{1/2}\eps_\varphi(c_0\bar\sigma)^{-1/2}$, $\hat e$ by at most $\bar\sigma^{-1/2}\|Z\|\eps_\varphi$, and $(\bar\varphi,\psi)$ by at most $\bar\sigma^{-1/2}\|\psi\|_X\eps_\varphi$. In the formula for $t_1$ the square of the error is multiplied by the largest of the quotients on each interval.
+
+\emph{Rounding.} The matrices in \eqref{eq:opnorm} are computed in double precision (binary64, rounding to nearest) with the unit roundoff $\mathsf u=2^{-53}$. All steps, also the Fourier transforms, are sums, products and products of matrices. For each array the program counts the largest number $n$ of roundings on a path from the stored data to an entry. A sum or a product of matrices with $m$ terms counts at least $m$, so the order of the summation is irrelevant. The factors $\pm1$ and $\pm2$ are exact. For every other constant factor $16$ roundings are counted, including the multiplication. No constant needs more: the values of Legendre polynomials, sines and cosines are computed with $40$ digits and rounded, and the products of wave numbers, weights and lengths contain at most $15$ roundings. It was checked with interval arithmetic that the relative errors in the tables of these functions are at most $2\mathsf u$ and that all zeros in them are exact. Then the error of an entry is at most $\gamma_n=n\mathsf u/(1-n\mathsf u)$ times the same expression with the absolute values of all data and constants and without minus signs \cite[Chapter~3]{Higham}. So the matrix of the errors is bounded, entry by entry, by $\gamma_n\mathbf M|\mathbf D|$, where the columns of $\mathbf D$ are the stored numbers of the fields and functionals and $\mathbf M$ is a matrix with nonnegative entries. Let $d$ be the vector of the Euclidean norms of the rows of $\mathbf D$. By Minkowski's inequality the norm of each row of $\mathbf M|\mathbf D|$ is at most the entry of $\mathbf Md$ in this row. Hence the Frobenius norm of the matrix of the errors is at most $\gamma_n|\mathbf Md|$. The vector $\mathbf Md$ is computed by the same steps for one additional column. The product $\mathbf T^{\mathsf T}\mathbf T$ of the computed matrix with $m$ rows has an error of at most $\gamma_{m+200}\|\mathbf T\|_{\mathrm F}^2$ in the Frobenius norm. Before each squaring the matrix is divided by an upper bound for its Frobenius norm, and if it then has an error $\eps$, which includes the rounding of the division, its square has an error of at most $2\eps+\eps^2+\gamma_N$. Sums of squares are formed in steps, such that no number passes through more than $5\cdot10^5$ additions. All bounds are multiplied by $1+10^{-9}$. This is more than the roundings in these sums and in the last few operations.
+
+Underflow is gradual. So a product, a quotient or a root has an additional absolute error of at most $2^{-1074}<5\cdot10^{-324}$, and a sum has none. Such an error is multiplied by the factors that follow on the paths to an entry of a final matrix. For each step (integration over all intervals, evaluation at the points, strain, transforms, products of the field and the state, densities, primitives, weights) the largest sum of the absolute values of these factors was computed from the tables and the data. All these numbers are at least $1$, and their product is less than $10^{44}$. The products of the factors for the terms with $\mu_j$ and for the numbers $(\bar\varphi,Z_j)$ are smaller. The computation has fewer than $10^{20}$ operations, so an entry changes by less than $10^{-250}$. The root of a sum of $10^{14}$ squares changes by less than $10^{-154}$, because $|\sqrt{a_1}-\sqrt{a_2}|\le|a_1-a_2|^{1/2}$. This holds also for the entries of $d$, which are then multiplied by the same factors. In the matrices $\mathbf T^{\mathsf T}\mathbf T$ and their powers the absolute errors are below $10^{-300}$, and the bound for the rounding errors that is added there is larger than $10^{-20}$. So underflow changes no norm by more than $10^{-50}$, which is far less than the reserve in the factor $1+10^{-9}$. It was tested that no thread of the computation replaces small numbers by zero.
+
+\subsection{The computation}\label{sec:run}
+We now describe the data and the bounds that were computed for them. All approximate solutions are Galerkin solutions, and how they were found plays no role. Only their coefficients, which are decimal or binary numbers, enter the proof. Every bound below is rigorous: it was computed with balls or intervals, except for the matrices in \eqref{eq:opnorm} and some sums of positive numbers, which were computed in double precision with the bounds for the rounding errors of the last section.
+
+\emph{The state.} We take $L_x=200$, $L_z=90$ and $Y=640$. For $\bar u$ the interval $[0,Y]$ is divided into $35$ intervals with the end points
+\begin{gather*}
+\tfrac{13}4,\ \tfrac{13}2,\ \tfrac{39}4,\ 13,\ \tfrac{65}4,\ \tfrac{39}2,\ \tfrac{91}4,\ 26,\ \tfrac{117}4,\ \tfrac{65}2,\ \tfrac{143}4,\ 39,\ 43,\ 48,\ 54,\ 60,\ 66,\ 73,\ 81,\ 90,\ 100,\\
+112,\ 126,\ 142,\ 160,\ 180,\ 200,\ 225,\ 250,\ 280,\ 320,\ 370,\ 430,\ 520,\ 640,
+\end{gather*}
+$v''$ and $\eta'$ have degree at most $17$ on each interval, and the wave numbers are $k=2\pi(m/L_x,n/L_z)$ for $511$ pairs $(m,n)$ with $0\le m\le16$, $0\le n\le35$, and their images under the symmetries. The number $\varrho_0$ and the lower bound for $\|\bar u\|_X$ in Table~\ref{tab:state} were computed with balls of $192$ bits, $\varrho_0$ with Proposition~\ref{prop:dual}. The norms of the parts of $\bar u$ are sums of squares of Legendre coefficients. Almost all of $\varrho_0$ comes from wave numbers that do not occur in $\bar u$. For the mean flow we have $\bar W(\infty)=-6.4491\ldots$, so far above the state the velocity is $(y-6.449\ldots)e_1$ up to exponentially small terms.
+
+\emph{The profiles.} The functions $S_{\mathrm{tot}}$, $D_-$, $\hat s$, $g$, $e$, $\hat r$, $\hat r_1$ of Section~\ref{sec:coercive} are taken constant on each of $341$ cells of $[0,Y]$. At the two end points of each cell the fields are evaluated with balls at $256\times512$ points $(x,z)$. Each cell lies in one of the $35$ intervals, and at its ends the one-sided values are used. For a smooth function $f$ on a box with the side lengths $h_i$, linear interpolation in one variable after the other shows that $\max f$ is at most the maximum over the corners plus $\frac18\sum_ih_i^2\sup|\partial_i^2f|$, with the supremum over the whole box. The second derivatives are bounded by sums over the Fourier modes; for the derivatives in $y$ the polynomials are bounded on the whole cell by the absolute values of their coefficients about its centre. For the norm of a vector or a matrix we use this for the scalar products with a fixed unit vector or matrix. For the largest eigenvalue of the symmetric matrix $G=-\frac12(\nabla B+\nabla B^{\mathsf T})$ we use it for $a\cdot Ga$ with a fixed unit vector $a$, and at a grid point a bound $t$ for the largest eigenvalue is proved by the strict positivity of the three leading principal minors of $t-G$. For $y>Y$ the coefficients of $\bar u$, which are polynomials in $y-Y$ times $e^{-k(y-Y)}$, give $|\nabla\bar u|\le1.7\cdot10^{-32}e^{-k_{\min}(y-Y)/2}$ and $|Q-W_\infty e_1|\le1.7\cdot10^{-31}$, where $k_{\min}=2\pi/L_x$.
+
+\emph{The data in Lemma~\ref{lem:G}.} The parameters are listed in Table~\ref{tab:param}. The interval $[0,Y]$ is divided into $97$ intervals: the $35$ intervals above are divided into
+\[
+1,1,1,1,2,2,2,1,1,1,1,1,2,2,2,2,2,3,3,3,4,3,4,4,5,4,4,5,5,3,4,5,6,3,4
+\]
+equal parts, and $y_a=13$. The function $\tau'$ is linear between its values
+\[
+\tau'(13)=0,\qquad\tau'(15.4)=\tau'(27.1)=0.0333,\qquad\tau'(35.4)=0,
+\]
+and zero elsewhere, so $\tau=0.567765$ for $y\ge35.4$. For $k=2\pi n/L_z$ let $\lambda_n=\max(1,\lambda/(4k^4))$ with the number $\lambda$ of Table~\ref{tab:param}, and let $\Lambda_n=e^{\phi_n}$ for $y\ge0$, where $\phi_n(0)=0$ and $\phi_n'$ is continuous and piecewise linear: it is zero for $y\le29$, increases to $0.41\,k$ on an interval of length $\ell$, is constant on an interval of length $\log\lambda_n/(0.41\,k)-\ell$, and decreases to zero on an interval of length $\ell$. So $\Lambda_n=\lambda_n$ for large $y$. If $\log\lambda_n/(0.41\,k)<\ell$, then the constant part is omitted and the maximal slope is $\log\lambda_n/\ell$. We have $\Lambda_n=1$ if $n\ge15$. For the waves $c\,\omega_k^2=c\,\omega_k'^2$ is a constant, and for the streak $c\,\omega_k'^2$ is a constant. For the rolls $c\,\omega_k^2$ is constant for $y<y_\omega$ and zero beyond. The functions $\delta_b,\vartheta$ and, for each $k$, $\delta_a,\vartheta_1,\xi$ are constant on each interval, and $\xi$ is close to $\Lambda_k^{-1/2}$. They were chosen from short lists such that the number of functionals is small.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lcc}
+&$\sigma=0$&$\sigma=\bar\sigma$\\\hline\rule{0pt}{2.4ex}$c$ (weight on the elements)&\multicolumn{2}{c}{$0.15$}\\
+$c\,\omega_k^2$, rolls and waves, for the waves also $c\,\omega_k'^2$&$0.0135$&$0.024$\\
+$c\,\omega_k'^2$, streak&$0.0015$&$0.0135$\\
+$y_\omega$&$149.2$&$119$\\
+$\lambda$, $\ell$&$4.4$, $11$&$1.5$, $8$\\
+functionals: values of $v$ and means of $\eta$, $k_x\ne0$&$8981$&$8705$\\
+the same for $k_x=0$&$504$&$484$\\
+functionals of the mean flow&$19$&$19$\\
+$N$&$9504$&$9208$\\
+\end{tabular}
+\caption{The data for the inequality \eqref{eq:G}. A real and an imaginary part are counted separately. The stored weights $w_0$, $w_k$ and $w_k'$ are rounded downwards; for the rolls the smallest value of $w_k\Lambda_k$ on the interval is stored. So \eqref{eq:pos} holds with a constant $c$ that is slightly smaller than $0.15$, while the products $c\,\omega_k^2$ and $c\,\omega_k'^2$ are those of the table. We use $c_0=0.149999$ (Table~\ref{tab:linear}).}\label{tab:param}
+\end{table}
+
+The following numbers are the same for $\sigma=0$ and $\sigma=\bar\sigma$. There are $599$ pairs $(m,n)\ne(0,0)$ with $m,n\ge0$ and $k<k_*:=1.26247696$. For them \eqref{eq:pos}, \eqref{eq:elemv}, \eqref{eq:outside} (without the components that vanish by symmetry), the conditions of Lemma~\ref{lem:t} and the bounds for $c_\sharp$ and $c_s$ were checked with interval arithmetic on each cell. The elements have wave numbers $k<1.171$. In the weights $b$ we use, if $\beta>0$, a number $\theta$ just below the largest one that \eqref{eq:elemv} allows; for $\beta=0$ the weight does not depend on $\theta$. For the mean flow $Y_0=170$. For $t_1$ the quotients $m_k^2/p_k$ and $1/p_k'$ are bounded from above on each of the $97$ intervals and multiplied by the integrals of the squares of the components of $\bar\varphi$, which are computed from Legendre coefficients.
+
+\emph{Large $k$.} For $k\ge k_*$ there are no elements, $\Lambda_k=1$, $w_k=w_k'=V_k=V_k'=c$, and $\delta_a$, $\vartheta_1$ and $\xi=1$ do not depend on $k$. In the costs we replace $|k_x|$ by $k$ in all positive terms and omit the term $-|k_x|\tau D_-$, which is not positive, since $D_->0$ for $|y|\ge y_a$. The quotients of the resulting upper bounds of $\alpha_k$, $\beta_k$, $\gamma_k$ by $k^2$, $k^4$, $k^2$ are sums of positive constants times powers $k^{-j}$, $j\ge0$, so they do not increase in $k$. So \eqref{eq:outside} for all $k\ge k_*$ follows from the inequalities $\alpha_k\le2(1-\delta_k-c)k^2$, $\beta_k\le(1-\delta_k-c)k^4$ and $\gamma_k\le(1-\delta_k'-c)k^2$ for these bounds at $k=k_*$. The function $\varsigma$ in Lemma~\ref{lem:t} decreases in $k$ as well. The bounds for $c_\sharp$ and $c_s$ hold for these $k$, because $c\,k_*^2>0.23$.
+
+\emph{Large $y$.} For $y>Y$ there are no elements, $\tau$ and $\Lambda_n$ are constant, and we take $V_k=w_k$ and $V_k'=w_k'$ with $c\le w_k\le1-\delta_k$ and $c\le w_k'\le1-\delta_k'$. So the right sides in \eqref{eq:outside} are not negative. We take $D_-(y)=y-20\ge620$, and $\hat s,e,\hat r,\hat r_1$ are at most $2\cdot10^{-31}$. For $k_x\ne0$ the term $-|k_x|\tau D_-\le-11$ makes $\alpha_k$, $\beta_k$ and $\gamma_k$ negative, since the other terms of $\varkappa_k+c\omega_k^2$ and $\varkappa_k+c\omega_k'^2$ are less than $1$ together. So \eqref{eq:outside} holds. For $k_x=0$ the terms with $|D'|$, $\omega_k$ and $\omega_k'$ are the main ones, and the inequalities, with all terms and with the factor $(\Lambda_n-1)^2$ of $\nu$, were checked for each $n$ with $k<k_*$; for $k\ge k_*$ the argument for large $k$ applies. The conditions of Lemma~\ref{lem:t} and the bounds for $c_\sharp$ and $c_s$ were checked for $y>Y$ as well. For the mean flow $S_0\leq4\cdot10^{-32}e^{-k_{\min}(y-Y)/2}$. The product of this bound with $(y-Y_0)^2$ decreases for $y>Y$, because $Y-Y_0=470>4/k_{\min}$, and at $Y$ it is less than $10^{-26}$. So it is less than $\frac18(1-\delta_0-w_0)\ge0.105$ for all $y>Y$.
+
+\emph{The adjoint fields.} The fields $Z_j$ and $\psi$ are Galerkin solutions on the $97$ intervals with a mean flow and the wave numbers $k<1.5$ ($843$ pairs $(m,n)\neq(0,0)$ with $m,n\ge0$). The functions $v''$ and $\eta'$ have degree at most $5$ for $k<1$ and at most $3$ for $k\ge1$. The part with the wave number $k$ is zero above the first of the points $y_i$ that is at least $\max(39,y_k)+8/k$, or above $Y$ if there is no such point, where $y_k$ is the height of the last functional with this $k$. The stored numbers define the fields from $Y$ downwards. For $\sigma=0$ only the derivative of the mean flow $U$ enters in $a(\cdot,Z_j)$ and in $\|Z_j\|_X$, so we choose the constant in $U$ on the half-line $y>0$ such that $U(0)=0$ and then extend $U$ as an odd function. (The polynomial $G_1$ in the choice (b) may be formed with another constant, because it is free.) The other conditions at $y=0$, that is, those after \eqref{eq:refl} and $U(0)=0$ for $\sigma>0$, hold up to rounding. They are restored as follows.
+
+Let $\tilde Z$ be a stored field, defined for $y<0$ by the symmetries, and let $h=y_1$ be the length of the first interval. We add the field $d$ that is zero for $|y|>h$, has the same symmetries, and is given on $(0,h)$ by polynomials: for each $k$ the function $v_d$ has degree three, $v_d(0)=-\Real\tilde v(0)$, $v_d'(0)=-\ii\Imag\tilde v'(0)$ and $v_d(h)=v_d'(h)=0$, and $\eta_d$ is linear with $\eta_d(0)=-\ii\Imag\tilde\eta(0)$ and $\eta_d(h)=0$. For $\sigma>0$ the mean flow of $d$ is linear on $(0,h)$ as well, with the value $-U(0+)$ at $0$, where $U$ is the mean flow of $\tilde Z$, and zero at $h$. Then $\tilde Z+d$ satisfies all conditions. All norms and all functionals of $\tilde Z$ and $d$ are understood as sums of integrals over the two half-lines; for $\tilde Z$ this is what Proposition~\ref{prop:lin} estimates. The norm of $d$ is computed from
+\begin{gather*}
+\int_0^h|v_d''|^2=\frac{12\,a^2}{h^3}+\frac{4\,b^2}h,\qquad\int_0^h|v_d'|^2=\frac{6\,a^2}{5h}+\frac{2h\,b^2}{15},\qquad\int_0^h|v_d|^2=\frac{13h\,a^2}{35}+\frac{h^3\,b^2}{105},\\
+a=|v_d(0)|,\qquad b=|v_d'(0)|,\qquad\int_0^h|\eta_d'|^2=\frac{|\eta_d(0)|^2}h,\qquad\int_0^h|\eta_d|^2=\frac h3|\eta_d(0)|^2 ;
+\end{gather*}
+there are no mixed terms, because $v_d(0)$ is real and $v_d'(0)$ is imaginary. For the same reason $\|E(d)\|^2=\frac12\|\nabla d\|^2$ holds on each half-line: since $\diver d=0$, the integral of $\mean{\nabla d:(\nabla d)^{\mathsf T}}$ over $(0,h)$ is the boundary term $-2\mean{d_2\partial_yd_2}$ at $y=0$, and the contribution of $k$ to it is a multiple of $\Real\bigl(v_d(0)\overline{v_d'(0)}\bigr)=0$. Lemma~\ref{lem:short} is applied to $\tilde Z+d$, and we have $E(\tilde Z+d)B-E(\tilde Z)\tilde B=E(\tilde Z+d)(B-\tilde B)+E(d)\tilde B$. So the field $d$ contributes $\int\mean{\nabla d:\nabla\varphi+\sigma d\cdot\varphi-2\varphi\cdot E(d)\tilde B}\dd y$ to the residual. Since the norm of $\varphi$ in $L^2(|y|<h)$ is at most $(k_{\min}^{-1}+h/\sqrt2)\|\varphi\|_X$, this is at most
+\[
+\|d\|_X\Bigl(1+\sqrt2\,\sup_{|y|<h}|\tilde B|\,\bigl(k_{\min}^{-1}+h/\sqrt2\bigr)\Bigr)c_0^{-1/2}q(\varphi)^{1/2} .
+\]
+For the maps in Theorems~\ref{thm:crit} and \ref{thm:border} the norm of $d$ is replaced by the Frobenius norm of the matrix of its values at $y=0$ with these weights. These bounds are added to $\|R\|$ and $\|r_\psi\|_q$, the norm of $d$ is added to $\|Z\|$ and $\|\psi\|_X$, and $\bar\sigma^{-1/2}$ times this norm to the errors of $\hat e$ and $(\bar\varphi,\psi)$. All these terms are smaller than $10^{-4}$. The additional terms for the short series and the rounding errors are contained in the numbers of Table~\ref{tab:linear} as well. For $\sigma=0$ the bound for $\|R\|$ consists of $0.190$ from $T_1$, $0.175$ from the numbers $n_{i,k}$ at the points where long waves of the fields end, and less than $0.003$ from all other terms, of which $0.0013$ are rounding errors. For $\sigma=\bar\sigma$ these three parts are $0.158$, $0.312$ and less than $0.015$; here the numbers $n_{i,k}$ come from all points $y_i$. Each of the two computations of $\|R\|$ and $\|Z\|$ took less than one hour with $64$ threads.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lcc@{\hspace{2.2em}}lc}
+&$\sigma=0$&$\sigma=\bar\sigma$&&$\sigma=\bar\sigma$\\\cline{1-3}\cline{4-5}\rule{0pt}{2.4ex}$c_0$&$0.149999$&$0.149999$&$\hat e$&$1.764\cdot10^{-4}$\\
+$c_\sharp$&$0.01364$&$0.02924$&$\|r_\psi\|_q$&$4.475\cdot10^{-4}$\\
+$c_s$&$0.002231$&$0.01932$&$\|\psi\|_X$&$4.984$\\
+$t$&$1391$&$543.1$&$t_1$&$6.446$\\
+$\|R\|$&$0.3670$&$0.4834$&$\gamma$&$0.7634$\\
+$\|Z\|$&$3223$&$129.7$&$\kap_\mu$&$5.406$\\
+$\kap$&$6260$&$941.2$&$\kap_1$&$2430$\\
+$\kap_0$, $\kap_\sharp$, $\kap_s$&\multicolumn{2}{l}{$16170$, $53600$, $132600$}&&\\
+\end{tabular}
+\caption{Numbers for Theorem~\ref{thm:crit} and Theorem~\ref{thm:border}. The numbers $c_0$, $c_\sharp$, $c_s$ and $\gamma$ are lower bounds, all others are upper bounds.}\label{tab:linear}
+\end{table}
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lc@{\hspace{2.2em}}lc}
+state&&eigenvalue&\\\cline{1-2}\cline{3-4}\rule{0pt}{2.4ex}$\varrho_0$&$1.001\cdot10^{-13}$&$\bar\sigma$&$0.0339918926682345$\\
+$\|\bar u_w\|$, $\|\bar u_s\|$, $\|\bar u_r\|$&$2.412$, $29.96$, $0.6952$&$\|\rho\|_{X'}$&$6.585\cdot10^{-10}$\\
+$\|\bar u\|_X$ (lower bound)&$2.813$&$|\bar\varphi|_\sharp$, $\max|\bar\varphi|$&$0.5222$, $0.8210$\\
+$C_4$&$173.6$&$\delta_U$&$9.051\cdot10^{-8}$\\
+$\Lambda$&$1.545\cdot10^{11}$&$d$&$1.597\cdot10^{-6}$\\
+$16\Lambda\varrho_0$&$0.2474$&$s$&$1.202\cdot10^{-7}$\\
+$\varrho$&$1.718\cdot10^{-9}$&$g$ (lower bound)&$0.9961$\\
+$\varrho_\sharp$&$5.697\cdot10^{-9}$&$4\kap_1\kap_\mu s/(\bar\sigma g^2)$&$0.1872$\\
+$\varrho_s$&$1.409\cdot10^{-8}$&$|\sigma_0-\bar\sigma|$&$1.304\cdot10^{-6}$\\
+\end{tabular}
+\caption{Numbers for Proposition~\ref{prop:nk} and Proposition~\ref{prop:eig}. If not said otherwise, they are upper bounds.}\label{tab:state}
+\end{table}
+
+\emph{The eigenpair.} The field $\bar\varphi$ is given on the $35$ intervals of the state, with $v''$, $\eta'$ and $U'$ of degree at most $13$ and the wave numbers with $m\le13$, $n\le24$. It vanishes for $y\ge Y$, and $\bar\varphi$ is this field divided by its norm. For $\|\rho\|_{X'}$ we use the divergence form: with $S=B\otimes\bar\varphi+\bar\varphi\otimes B$ we have $\rho(\varphi)=\int\mean{\nabla\bar\varphi:\nabla\varphi+\sigma\bar\varphi\cdot\varphi-S:\nabla\varphi}\dd y$, which is the functional in \eqref{eq:linres}, because $\diver S=(B\cdot\nabla)\bar\varphi+(\bar\varphi\cdot\nabla)B$. So for $k\ne0$ the densities are those in \eqref{eq:dens5} with this $S$ and with the additional terms $\sigma v'$ in $A_1$, $\sigma k^2v$ in $A_0$ and $\sigma\eta$ in $B_0$. As $\bar\varphi=0$ for $|y|>Y$, Proposition~\ref{prop:dual} holds with $\gamma_1=\gamma_2=\gamma_3=0$ and without tails. For the mean flow $C_1=U'-\mean{S_{12}}$ and $C_0=\sigma U$, with $G_0$ as in Proposition~\ref{prop:lin}. The norm in $X'$ is not larger than the dual norm of $\|\nabla\varphi\|$, which is estimated in this way.
+
+\emph{Conclusion.} The number $C_4^2$ is at most a finite sum over $|k|\le20$ and a bound for the rest. For the rest each $k$ is compared with the points $x$ of the rectangle of the dual lattice about $k$: if $2d$ is its diagonal, then $|k|\ge|x|-d$, and the integral of $\frac14(|x|-d)^{-3}$ over $|x|\geq20-d$, divided by the area of the rectangle, is a bound. The other numbers in Table~\ref{tab:linear} and Table~\ref{tab:state} follow from the entries $c_0$, $c_\sharp$, $c_s$, $t$, $\|R\|$, $\|Z\|$, $\hat e$, $\|r_\psi\|_q$, $\|\psi\|_X$, $t_1$, $\varrho_0$, the norms of the parts of $\bar u$ and $\bar\varphi$ and $\|\rho\|_{X'}$, exactly as they are printed, with all intermediate results in full precision and rounded for the tables only at the end, by the formulas in Theorems~\ref{thm:crit}, \ref{thm:border} and Propositions~\ref{prop:nk}, \ref{prop:eig}. This is a short calculation. We have $\|R\|<1$, $\gamma>0$, $16\Lambda\varrho_0<1$, $\kap_0\varrho_*=\varrho<\|\bar u\|_X$ and \eqref{eq:eigcond}. So (H1) and (H2) follow from Proposition~\ref{prop:nk}, and (H3) from Proposition~\ref{prop:eig}, with $|\sigma_0-0.0339918926682345|\le$ $1.304\cdot10^{-6}$. This proves Theorem~\ref{thm:cap}.\qed
+
+\emph{Tests.} The programs for Propositions~\ref{prop:dual} and \ref{prop:lin} were compared with direct evaluations of the functionals for random fields by numerical integration. The conditions of Lemmas~\ref{lem:G} and \ref{lem:t} and the bounds for $\tau$ and $\Lambda_n$ in Lemma~\ref{lem:t1} were checked a second time by a program that was written from the text of the lemmas, without the first one, and the numbers of the tables by a third one. The text contains the proofs of all reductions, and with Tables~\ref{tab:linear} and \ref{tab:state} a reader can check the last step, from the computed bounds to Theorem~\ref{thm:cap}.
+
+\section*{Acknowledgments}
+This work was done overwhelmingly by AI models, under author's supervision and steer, variously using Anthropic's Claude, OpenAI's ChatGPT and Google's Gemini. The author assumes full responsibility for the correctness of this manuscript.
+
+\begin{thebibliography}{99}\small
+\bibitem{Arb} F. Johansson, \emph{Arb: efficient arbitrary-precision midpoint-radius interval arithmetic}, IEEE Trans. Comput. \textbf{66} (2017), 1281--1292.
+\bibitem{BGM} J. Bedrossian, P. Germain and N. Masmoudi, \emph{On the stability threshold for the 3D Couette flow in Sobolev regularity}, Ann. of Math. (2) \textbf{185} (2017), 541--608.
+\bibitem{Cadiot} M. Cadiot, \emph{The Navier--Stokes equations are chaotic}, preprint, arXiv:2612.09214, 2026.
+\bibitem{CIJP} M. Cadiot, A. D. Ionescu, H. Jia and S. Palasek, \emph{On the non-uniqueness of solutions of the axi-symmetric swirl-free Navier--Stokes equations, II}, preprint, arXiv:2611.27984, 2026.
+\bibitem{CWZ} Q. Chen, D. Wei and Z. Zhang, \emph{Transition threshold for the 3D Couette flow in a finite channel}, Mem. Amer. Math. Soc. \textbf{296} (2024), no.~1478.
+\bibitem{Deguchi} K. Deguchi, \emph{Self-sustained states at Kolmogorov microscale}, J. Fluid Mech. \textbf{781} (2015), R6.
+\bibitem{EZ} B. Eckhardt and S. Zammert, \emph{Small scale exact coherent structures at large Reynolds numbers in plane Couette flow}, Nonlinearity \textbf{31} (2018), R66--R77.
+\bibitem{Henry} D. Henry, \emph{Geometric theory of semilinear parabolic equations}, Lecture Notes in Math. \textbf{840}, Springer, Berlin, 1981.
+\bibitem{Higham} N. J. Higham, \emph{Accuracy and stability of numerical algorithms}, 2nd ed., SIAM, Philadelphia, 2002.
+\bibitem{HWY} T. Y. Hou, Y. Wang and C. Yang, \emph{Nonuniqueness of Leray--Hopf solutions to the unforced incompressible 3D Navier--Stokes equation}, preprint, arXiv:2509.25116, 2025.
+\bibitem{Nagata} M. Nagata, \emph{Three-dimensional finite-amplitude solutions in plane Couette flow: bifurcation from infinity}, J. Fluid Mech. \textbf{217} (1990), 519--527.
+\bibitem{Romanov} V. A. Romanov, \emph{Stability of plane-parallel Couette flow}, Funct. Anal. Appl. \textbf{7} (1973), 137--146.
+\bibitem{Selberg} K. Selberg, \emph{A computer-assisted existence proof of three-dimensional traveling waves in circular Hagen--Poiseuille pipe flow}, preprint, arXiv:2612.18061, 2026.
+\bibitem{SelbergC} K. Selberg, \emph{A computer-assisted proof of a three-dimensional equilibrium of plane Couette flow}, 2026, manuscript and programs at \url{https://github.com/krisselberg/nagata-3d-cap-cert}.
+\bibitem{Waleffe} F. Waleffe, \emph{Homotopy of exact coherent structures in plane shear flows}, Phys. Fluids \textbf{15} (2003), 1517--1534.
+\bibitem{WGW} J. Wang, J. Gibson and F. Waleffe, \emph{Lower branch coherent states in shear flows: transition and control}, Phys. Rev. Lett. \textbf{98} (2007), 204501.
+\end{thebibliography}
+\end{document}
